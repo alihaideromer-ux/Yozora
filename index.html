@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Yozora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap">
+<meta name="claude:search" content="A mobile anime app demo with a shared-element transition. Tap a poster and it glides into the detail page while the page fades in; press back and it flies home. Dark UI with poster rows, tabs and a bottom nav. Similar to Material container transform or iOS hero animation.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;--bg:#050505;--fg:#f4f4f5;--mut:#8b8b93;--chip:#17171a;--line:#2a2a30;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#app{position:relative;max-width:430px;height:100%;margin:0 auto;overflow:hidden}
+#home{position:absolute;inset:0;overflow-y:auto;padding:12px 0 84px;will-change:opacity;transform:translateZ(0)}
+header{display:flex;align-items:center;gap:10px;padding:0 14px 8px;font-weight:700;font-size:18px}
+.av{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#ec4899)}
+h2{margin:18px 14px 10px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.tabs{display:flex;background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:2px;font-size:11px;font-weight:500;color:var(--mut)}
+.tabs span{padding:3px 8px;border-radius:6px}.tabs .on{background:#fff;color:#000}
+.skov{position:absolute;inset:0;display:flex;gap:10px;padding:0 14px;background:var(--bg);overflow:hidden;pointer-events:none;transition:opacity .5s ease}
+#home.hold .row>.card{visibility:hidden}
+#home.lock .row{overflow-x:hidden}
+.skov .card{background:var(--bg);transition:opacity .65s ease}
+.row{position:relative;display:flex;gap:10px;overflow-x:auto;padding:0 14px;scrollbar-width:none}
+.card{flex:0 0 92px;width:92px;min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.poster{width:92px;height:138px;border-radius:8px;background:var(--g)}
+.card b,.card i{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card b{display:block;margin-top:6px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card i{font-style:normal;font-size:10px;color:var(--mut)}
+nav{position:absolute;bottom:0;left:0;right:0;display:flex;padding:6px 4px 8px;background:rgba(10,10,12,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:5}
+nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0 2px;background:none;border:0;color:var(--mut);font:inherit;font-size:10px;font-weight:600;letter-spacing:.01em;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .25s ease}
+nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:transform .32s cubic-bezier(.34,1.56,.64,1),stroke-width .25s ease}
+nav button.on{color:#fff}nav button.on svg{stroke-width:2.2;transform:translateY(-1px) scale(1.08)}
+nav button:active svg{transform:scale(.86);transition-duration:.1s}
+.nind{position:absolute;top:-1px;left:0;width:26px;height:2px;border-radius:0 0 2px 2px;background:#fff;transition:transform .34s cubic-bezier(.22,.61,.36,1)}
+#home.off{visibility:hidden;pointer-events:none}
+.pgv{position:absolute;inset:0;z-index:1;box-sizing:border-box;padding:12px 14px 84px;overflow-y:auto}.pgv[hidden]{display:none}
+.pgv h1{margin:0;font-size:18px;font-weight:700}
+.emp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:70%;text-align:center;color:var(--mut);font-size:12px;line-height:1.5}
+.emp svg{width:46px;height:46px;fill:none;stroke:#4b4b55;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;margin-bottom:4px}.emp b{color:var(--fg);font-size:15px}
+@keyframes pgin{from{opacity:0;transform:translateY(8px)}}.pgin{animation:pgin .3s cubic-bezier(.22,.61,.36,1) both}
+#detail{position:absolute;inset:0;background:var(--bg);overflow-y:auto;opacity:0;pointer-events:none;will-change:opacity;transform:translateZ(0);z-index:10}
+.hero{will-change:transform;transform-origin:50% 0;height:42vh;min-height:260px;background:var(--hg);position:relative}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,var(--bg))}
+#again{left:auto;right:14px}#again.spin{animation:rot .9s linear infinite}
+#dt{position:absolute;left:0;bottom:100%;width:100%;margin:0 0 8px;font-family:"Bebas Neue",Impact,"Haettenschweiler","Arial Narrow Bold",sans-serif;font-size:32px;line-height:1.02;font-weight:400;letter-spacing:.04em;text-transform:uppercase;text-wrap:balance;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.6)}
+.back{position:absolute;z-index:2;top:14px;left:14px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.5);border:0;color:#fff;font-size:18px;cursor:pointer}
+.body{display:flex;align-items:flex-end;gap:12px;padding:0 14px;margin-top:-30px;position:relative;z-index:1}
+#dposter{flex:0 0 120px;height:180px;margin-top:-50px;border-radius:8px;background:var(--g)}
+.meta{position:relative;flex:1;min-width:0;margin-top:0;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;font-size:11px}
+.meta span,.g span{border:1px solid var(--line);background:var(--chip);border-radius:6px;padding:4px 8px}.g span{border-radius:5px;padding:2px 6px;line-height:1.2}
+.dr{flex:0 0 calc(56% - 3px);min-width:0;display:flex;align-items:center;gap:6px;font-size:12px;margin-top:4px}.dr:nth-child(odd){flex-basis:calc(44% - 3px)}.dr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dr svg{flex:0 0 16px;color:var(--mut)}.sec .dr span{border:0;background:none;padding:0;border-radius:0}.dr.ok,.dr.ok svg{color:#86efac}
+.meta p{margin:6px 0 0;color:var(--mut);font-size:12px;line-height:1.45;width:100%}
+.synw{position:relative;z-index:1;margin:12px 14px 0;will-change:transform,opacity}.syn{margin:0;color:var(--mut);font-size:13px;line-height:1.5}.syn.clamp{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+
+.more{display:block;margin:6px 0 0;padding:4px 0;background:none;border:0;color:var(--fg);font:inherit;font-size:12px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.g{display:flex;flex-wrap:wrap;gap:4px;flex:0 0 100%;margin-top:0;font-size:10px}
+.sec{position:relative;z-index:1;margin:12px 14px 24px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#0d0d10;will-change:transform,opacity}
+.rows{display:grid;grid-template-columns:1fr 1fr;row-gap:1px;background:var(--line);margin:0 14px}
+.sec .dr{margin:0;font-size:13px;gap:10px;padding:11px 0;background:#0d0d10}
+.watch{margin:10px 0 0;background:#fff;color:#000;border-radius:10px;padding:10px 12px;text-align:center;font-weight:700;font-size:13px;flex:0 0 100%;box-sizing:border-box}
+#reload{margin-left:auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--chip);color:var(--fg);font-size:17px;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#reload.spin{animation:rot .9s linear infinite;pointer-events:none}@keyframes rot{to{transform:rotate(360deg)}}
+#dt,.meta,.sec,.syn,.g,.watch,#back,#dposter{will-change:transform,opacity}
+#detail.loading :is(.meta span,.dr span,.meta p,.syn,.g span,.watch){background-color:#15151a;background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%);background-size:300% 100%;animation:sh 1.2s linear infinite;color:transparent;text-shadow:none;border-color:transparent;border-radius:6px}
+#detail.loading #dt,#dt.tl{color:transparent;text-shadow:none}
+#dt::before{content:"";position:absolute;left:0;right:var(--skr,35%);top:2px;bottom:2px;border-radius:6px;background:#15151a linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%) 0 0/300% 100%;opacity:0;transition:opacity .5s ease .05s}
+#detail.loading #dt::before,#dt.tl::before{opacity:1;animation:sh 1.2s linear infinite}
+#detail #dt{transition-property:color,text-shadow}
+#dt,.meta span,.dr span,.meta p,.syn,.g span,.watch{transition:background-color .5s ease,color .5s ease,border-color .5s ease}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#15151a 30%,#202027 50%,#15151a 70%);background-size:300% 100%;opacity:0;transition:opacity .5s ease}
+#detail.loading .hero::before{opacity:1;animation:sh 1.2s linear infinite}
+#detail.instant :is(#dt,.meta span,.dr span,.meta p,.syn,.g span,.watch),#detail.instant .hero::before,#detail.instant #dt::before{transition:none!important}
+#dt{transition-delay:.05s}.dr:nth-child(1) span{transition-delay:.1s}.dr:nth-child(2) span{transition-delay:.13s}.dr:nth-child(3) span{transition-delay:.16s}.dr:nth-child(4) span{transition-delay:.19s}.dr:nth-child(5) span{transition-delay:.22s}.meta p,.syn{transition-delay:.2s}.g span{transition-delay:.26s}.watch{transition-delay:.32s}
+
+.sk{pointer-events:none}.sk b,.sk i{display:block;height:9px;border-radius:4px;margin-top:8px}.sk b{width:85%}.sk i{width:55%;height:8px}
+.sk .poster,.sk b,.sk i{background:linear-gradient(100deg,#141418 30%,#26262e 50%,#141418 70%);background-size:300% 100%;animation:sh 1.2s linear infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+.fresh{animation:fi .5s cubic-bezier(.4,0,.2,1) both}@keyframes fi{from{opacity:.15}}
+#detail.flying,#detail.flying *,#detail.flying *::before,#detail.flying *::after{animation-play-state:paused!important}
+.fly{position:absolute;z-index:20;border-radius:8px;background:var(--g);pointer-events:none}
+#info{position:absolute;inset:0;z-index:40;background:rgba(0,0,0,.72);display:flex;align-items:flex-end}#info[hidden]{display:none}
+.sheet{width:100%;box-sizing:border-box;background:#121216;border-top:1px solid var(--line);border-radius:16px 16px 0 0;padding:16px 16px 28px;max-height:80%;overflow:auto;font-size:12px;line-height:1.5}
+.sheet h3{margin:0 0 2px;font-size:16px}.sheet small{color:var(--mut)}.sheet ul{margin:6px 0 12px;padding-left:18px;color:#cfcfd6}
+.sheet input{width:100%;box-sizing:border-box;margin:6px 0;padding:9px;border-radius:8px;border:1px solid var(--line);background:var(--chip);color:var(--fg);font-size:12px}
+.sheet button{padding:8px 14px;border-radius:8px;border:0;background:#fff;color:#000;font-weight:700;font-size:12px}
+#toast{position:absolute;left:14px;right:14px;bottom:70px;z-index:50;background:#26262e;border-radius:10px;padding:10px 12px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .3s}#toast.on{opacity:1}
+.av{cursor:pointer}.tabs span{cursor:pointer}.vp{font-size:10px;font-weight:600;color:var(--mut);border:1px solid var(--line);background:var(--chip);border-radius:20px;padding:1px 7px;cursor:pointer}.sheet{max-height:88%}.acc{display:flex;align-items:center;gap:12px;background:var(--chip);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:6px}.av2{width:40px;height:40px;flex:none;border-radius:50%;background:linear-gradient(135deg,#6366f1,#ec4899)}.acc b{font-size:13px;word-break:break-all}.sheet h4{margin:16px 0 8px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}.ce{border-left:2px solid #2a2a33;margin-left:4px;padding:0 0 12px 12px;position:relative}.ce::before{content:"";position:absolute;left:-5px;top:4px;width:8px;height:8px;border-radius:50%;background:#6366f1}h4+.ce::before{background:#ec4899}.ce .ch{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ce .ch b{font-size:13px}.ce p{margin:2px 0 0;color:#cfcfd6}
+#dt.fit{display:flex;align-items:flex-end}#dt img{display:block;max-width:100%;object-fit:contain;filter:drop-shadow(0 2px 8px #000) blur(3px);opacity:0;transform:translateY(5px)}#dt img.on{opacity:1;transform:none;filter:drop-shadow(0 2px 8px #000) blur(0)}#dt.hasLogo::before{transition:opacity .07s linear 0s}#dt.hasLogo img{transition:opacity .4s cubic-bezier(.3,.6,.3,1) .05s,transform .4s cubic-bezier(.22,.61,.36,1) .05s,filter .32s ease-out .05s}
+
+.pt{position:relative;z-index:1;margin:0 0 40px;will-change:transform,opacity}
+.ptb{position:relative;display:flex;margin:0 14px 14px;border-bottom:1px solid var(--line)}.ind{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:#fff;border-radius:2px;transition:transform .32s cubic-bezier(.22,.61,.36,1),width .32s cubic-bezier(.22,.61,.36,1)}.pw{position:relative}
+.ptb button{background:none;border:0;margin:0 16px 0 0;padding:8px 2px 10px;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .25s ease}
+.ptb button.on{color:var(--fg)}
+.sn{display:flex;gap:8px;overflow-x:auto;padding:0 14px 12px;scrollbar-width:none}.sn button,.epm{flex:0 0 auto;background:none;border:1px solid var(--line);border-radius:16px;color:var(--mut);font:inherit;font-size:12px;font-weight:600;padding:6px 12px;cursor:pointer}.sn button.on{background:#fff;border-color:#fff;color:#000}.epm{display:block;margin:4px auto 0;color:var(--fg)}
+.ep{margin:0 14px 16px}.eph{display:flex;gap:10px;align-items:flex-start}.eph .im{position:relative;flex:0 0 128px;height:72px;border-radius:8px;overflow:hidden;background:#15151a}.eph div:last-child{flex:1;min-width:0}.eph b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ep.open .eph b{white-space:normal}.eph b,.eph i{display:block;font-style:normal}.eph b{font-size:12px;line-height:1.35}.eph i{font-size:10px;color:var(--mut);margin-top:3px}
+.ep p{margin:4px 0 0;font-size:11px;line-height:1.4;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.ep.open p{display:block}
+.eps{display:block;box-sizing:border-box;width:calc(100% - 28px);margin:0 14px 10px;background:#0d0d10;border:1px solid var(--line);border-radius:10px;color:var(--fg);font:inherit;font-size:16px;padding:8px 12px}
+.epw{position:relative}.epl{max-height:58vh;overflow-y:auto;padding:2px 0;scrollbar-width:none}
+.epw::before,.epw::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}
+.epw::before{top:0;height:44px;opacity:var(--t,0);background:linear-gradient(to bottom,rgba(5,5,5,1) 0%,rgba(5,5,5,0.91) 13%,rgba(5,5,5,0.76) 27%,rgba(5,5,5,0.56) 42%,rgba(5,5,5,0.36) 57%,rgba(5,5,5,0.19) 71%,rgba(5,5,5,0.07) 85%,rgba(5,5,5,0) 100%)}.epw::after{bottom:0;height:104px;opacity:var(--b,0);background:linear-gradient(to top,rgba(5,5,5,1) 0%,rgba(5,5,5,0.91) 13%,rgba(5,5,5,0.76) 27%,rgba(5,5,5,0.56) 42%,rgba(5,5,5,0.36) 57%,rgba(5,5,5,0.19) 71%,rgba(5,5,5,0.07) 85%,rgba(5,5,5,0) 100%)}
+@keyframes rcin{from{opacity:0;transform:translateY(10px)}}
+.pin .rc,.pin .cc{animation:rcin .4s cubic-bezier(.22,.61,.36,1) both;animation-delay:calc(var(--i,0)*15ms)}
+.pp[hidden]{display:none}
+.pl{margin:0 14px 8px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.cr{display:flex;gap:12px;overflow-x:auto;padding:0 14px 4px;margin-bottom:18px;scrollbar-width:none}.cr::-webkit-scrollbar{display:none}
+.cc{flex:0 0 64px;width:64px;min-width:0;text-align:center}
+.cc .im{width:56px;height:56px;border-radius:50%;margin:0 auto 6px}
+.cc b,.cc i{display:block;font-size:10px;line-height:1.3;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc i{color:var(--mut)}
+.charrow{display:flex;gap:12px;overflow-x:auto;padding:0 14px 4px;margin-bottom:18px;scrollbar-width:none}.charrow::-webkit-scrollbar{display:none}
+.chitem{flex:0 0 76px;width:76px;min-width:0;text-align:center}
+.chitem .im{width:68px;height:68px;border-radius:8px;margin:0 auto 6px;background:#17171a}
+.chitem b,.chitem i{display:block;font-size:10px;line-height:1.3;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chitem i{color:var(--mut)}
+.chitem .im img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}
+
+.im{position:relative;overflow:hidden;background:#15151a;display:flex;align-items:center;justify-content:center}
+.im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .4s ease}.im img.ld{opacity:1}
+.ini{font-size:18px;font-weight:700;color:var(--mut)}
+.il{margin:0 14px;border:1px solid var(--line);border-radius:10px;background:#0d0d10;overflow:hidden}
+.ir{display:flex;justify-content:space-between;gap:14px;padding:10px 12px;font-size:12px;border-top:1px solid var(--line)}.ir:first-child{border-top:0}
+.ik{flex:0 0 auto;color:var(--mut)}.iv{min-width:0;text-align:right;overflow-wrap:anywhere}
+.rg{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 10px;padding:0 14px}
+.rc{min-width:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rc .im{aspect-ratio:2/3;border-radius:8px}
+.rc b,.rc i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rc b{margin-top:6px;font-size:11px;line-height:1.3}.rc i{font-size:10px;color:var(--mut)}
+.pe{margin:0 14px;color:var(--mut);font-size:12px}
+.pp.wait .t,.pp.wait .im,.pp .im:has(img:not(.ld)){background-color:#15151a;background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%);background-size:300% 100%;animation:sh 1.2s linear infinite}
+.pp.wait .t{color:transparent;border-radius:6px}.pp.wait .ini{opacity:0}
+.pp .im img{opacity:0}.pp .im img.ld{opacity:1}
+#detail.loading :is(.pp .t,.pp .im){background-color:#15151a;background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.06) 50%,transparent 70%);background-size:300% 100%;animation:sh 1.2s linear infinite;color:transparent;text-shadow:none;border-radius:6px}
+#detail.loading .pp .cc .im{border-radius:50%}#detail.loading .pp .rc .im{border-radius:8px}
+#detail.loading .pp .im img{opacity:0!important}#detail.loading .pp .ini{opacity:0}
+.pp .t{transition:background-color .5s ease,color .5s ease}#detail.instant .pp .t{transition:none!important}
+/* fixed layout: title art, chips and the sections below stay put whatever text arrives */
+.meta{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;min-height:114px}
+.meta .g,.meta .watch{flex:0 0 auto}.meta .watch{margin-top:auto}
+.meta p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
+#detail.loading .meta p{background:none;animation:none} /* no tagline skeleton: not every title has one */
+.syn.clamp{min-height:6em}.more[hidden]{display:none}
+.synw .more{position:absolute;right:0;bottom:0;margin:0;padding:0 0 0 40px;border:0;font:inherit;font-size:13px;font-weight:600;line-height:19.5px;color:#fff;background:linear-gradient(90deg,transparent,var(--bg) 32px);cursor:pointer}
+.synw.open .syn{display:inline}.synw.open .more{position:static;display:inline;padding:0;margin-left:6px;background:none}
+#detail.loading .synw .more{visibility:hidden}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="toast"></div>
+  <div id="info" hidden><div class="sheet" id="sheet"></div></div>
+  <div id="home">
+    <header><div class="av"></div>Yozora<span class="vp" id="vp"></span><button id="reload" aria-label="Reload">↻</button></header>
+    <h2>Trending <div class="tabs"><span class="on">Airing</span><span>Popular</span><span>Loved</span></div></h2>
+    <div class="row" id="r1"></div>
+    <h2>Recently completed</h2>
+    <div class="row" id="r2"></div>
+    <h2>Top rated</h2>
+    <div class="row" id="r3"></div>
+  </div>
+  <section class="pgv" id="other" hidden></section>
+  <nav aria-label="Main"><span class="nind" id="nind"></span><button type="button" data-p="anime" class="on" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="13" rx="3"/><path d="M10 8.7v4.6l3.8-2.3z"/><path d="M8.5 21h7"/></svg><span>Anime</span></button><button type="button" data-p="manga"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5 8 4.5 4 4.5v13c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-13c-4 0-6.5.5-8 2z"/><path d="M12 6.5v13"/></svg><span>Manga</span></button><button type="button" data-p="explore"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z"/></svg><span>Explore</span></button><button type="button" data-p="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/></svg><span>Schedule</span></button><button type="button" data-p="library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h11a1 1 0 0 1 1 1v16l-6.5-4-6.5 4V5a1 1 0 0 1 1-1z"/></svg><span>Library</span></button></nav>
+  <div id="detail">
+    <button class="back" id="back" aria-label="Back">‹</button><button class="back" id="again" aria-label="Reload title">↻</button>
+    <div class="hero" id="hero"></div>
+    <div class="body">
+      <div id="dposter"></div>
+      <div class="meta"><h1 id="dt"></h1><div class="g"><span>Genre</span><span>Genre</span></div>
+        <p><em>Tagline</em></p>
+        <div class="watch">▶ Watch now · EP 1</div>
+</div>
+    </div>
+    <div class="synw"><p class="syn clamp">Loading description…</p><button class="more" id="more" type="button" hidden>Read more</button></div>
+    <div class="sec"><div class="rows"><div class="dr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="12" rx="2"/><path d="M16 3l-4 4-4-4"/></svg><span>TV</span></div><div class="dr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg><span>Status</span></div><div class="dr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M16 3v4M8 3v4M4 11h16"/></svg><span>Season</span></div><div class="dr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4"/></svg><span>– eps</span></div><div class="dr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>–</span></div><div class="dr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4M4 16l8 4 8-4"/></svg><span>– season</span></div></div></div>
+    <div class="pt" id="pt"><div class="ptb"><span class="ind" id="ind"></span><button type="button" class="on" data-t="d">Details</button><button type="button" data-t="e">Episodes</button><button type="button" data-t="m">More like this</button></div><div class="pw" id="pw"><div class="pp" id="pd"></div><div class="pp" id="pe" hidden></div><div class="pp" id="pm" hidden></div></div></div>
+  </div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+const g=(c,p)=>(p?`url('${IMG}w342${p}') center/cover,`:"")+`linear-gradient(160deg,${c})`;
+const IMG="https://image.tmdb.org/t/p/",KEY_CONST="eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJmMjA2OGRlOWRkYTE4MmQyNzYwMjMxODJjMjhmOTQ1NiIsIm5iZiI6MTc5NDAzNDE4Mi43MjgsInN1YiI6IjZhZWVjYTA2YzIzODlhZjQxMTE0ZTM0MCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.JaSESSPnuOVKQZjD86Pg44BKsD8Rocbz_Sx0Ec3Ezd0";
+try{document.fonts&&document.fonts.load('32px "Bebas Neue"',"Aa")}catch(e){}
+const VERSION="v78",EDITOR="aloneboy7438@gmail.com";
+var flying=false,flightP=Promise.resolve(),curFly=null,tabOwner=null;
+const CHANGELOG=[["v78","Removed data-readiness delays from the visual entrance: every opening now starts the same content animation immediately after the shared poster flight, while detail data fills in independently.","aloneboy7438@gmail.com"],["v77","Unified first-time and repeat title openings: both now start the same content entrance after the shared poster flight, while loading data and the poster flight remain independent.","aloneboy7438@gmail.com"],["v76","Added a character portrait row alongside the real-person cast row, matching series characters and voice actors through AniList data.","aloneboy7438@gmail.com"],["v75","Kept the detail poster completely outside the content entrance animation so its measured position and shared-element flight remain untouched.","aloneboy7438@gmail.com"],["v74","Expanded the title-page entrance so the poster, metadata, details, tabs and visible content inside each section enter in a staggered sequence.","aloneboy7438@gmail.com"],["v73","Episode descriptions now sit under the date beside the thumbnail, and long titles are cut to one line.","aloneboy7438@gmail.com"],["v72","Replaced the blur with a shadow fade: short at the top, longer and deeper at the bottom.","aloneboy7438@gmail.com"],["v71","Added a progressive blur to the top and bottom of the episode list.","aloneboy7438@gmail.com"],["v70","The episode list fades are now smoother and build up as you scroll.","aloneboy7438@gmail.com"],["v69","Fixed the top fade in the episode list not covering thumbnails.","aloneboy7438@gmail.com"],["v68","Added episode search, gave the episode list its own scroll, and faded the edges where there is more to see.","aloneboy7438@gmail.com"],["v67","Added an Episodes tab to the title page with season buttons, episode thumbnails and descriptions.","aloneboy7438@gmail.com"],["v66","Read more now sits at the end of the synopsis instead of its own row, and the text opens and closes smoothly.","aloneboy7438@gmail.com"],["v65","First load of a title now reveals the banner and title art together. If the art takes over 1.5s, the title shows as text until it arrives.","aloneboy7438@gmail.com"],["v64","Details and More like this can be switched while still loading: placeholders show at once and fill in as data and pictures arrive.","aloneboy7438@gmail.com"],["v63","Slowed going back from a More like this title slightly.","aloneboy7438@gmail.com"],["v62","Going back from a More like this title no longer makes the poster wait: the old page fades out while the poster flies.","aloneboy7438@gmail.com"],["v61","Going back now plays the entrance effect in reverse. Also updated the page title, which still said v43.","aloneboy7438@gmail.com"],["v60","Removed the tagline skeleton, since not every title has a tagline. It now fades in with the rest of the details.","ali84umer@gmail.com"],["v59","The title area no longer jumps while loading: title art, genre chips, Watch button and the sections below keep their places. Taglines are now one line.","ali84umer@gmail.com"],["v58","Going back from a More like this title: the earlier poster now fades in during the flight instead of popping in after it.","ali84umer@gmail.com"],["v57","Added a reload button on the title page that replays the loading sequence without closing the page.","ali84umer@gmail.com"],["v56","Title art and genre chip skeletons get their size before they appear and no longer resize. Details for the first posters in each row load in the background. The version badge now shows the current version.","ali84umer@gmail.com"],["v55","Fixed the black patch in More like this: the flying poster was cut off where the hidden bottom bar sits. Flights inside the title page now use its full height.","ali84umer@gmail.com"],["v54","Home posters are now 92x138, the same 2:3 shape as the title page poster, so the picture no longer changes its crop when tapped. The flight effect is the same as v51.","ali84umer@gmail.com"],["v51","Poster flight fixes. (1) The poster no longer jumps just before settling on the title page: the landing spot is re-measured once, early in the flight, after the page layout is set up, so it flies to the right place (a short glide at the end remains only as a fallback). (2) The freeze right at the start of the flight is reduced: the cast and More like this lists (dozens of images) are now built right after the poster lands instead of in the middle of the flight. (3) The size change between the home card and the title page poster is softer: position and size now ease separately, so the poster no longer visibly grows right at the tap; both still arrive together.","ali84umer@gmail.com"],["v50","Fix: the first open of a title (while its page is still loading) no longer makes the poster flight lag. The flight itself was already smooth, but the page was doing heavy work at the same time (shimmer repainting, building the page, trimming the title art), so the whole screen dropped frames. Now that work waits until the poster has landed: the loading shimmer is paused during the flight, the page is filled in right after it lands (at most about 0.2s later than before for far cards), and the title art is prepared after the landing. Opens that are already loaded are unchanged.","ali84umer@gmail.com"],["v49","Fix: the poster flight no longer lags when the title page takes longer to load. The flight used to re-measure the title page poster every frame and re-aim itself as the page changed shape while loading, which tied it to the loading work. Now it is fully self-contained: it flies on its own to the spot measured at the tap, and if the page has changed shape by the time it lands, it glides the last few pixels instead of jumping. Corner radius is now fixed at 8px (it matches the real poster exactly when it lands).","ali84umer@gmail.com"],["v48","Fix: the poster open/close animation no longer looks glitchy, especially for cards far from the title poster. The flight (and the page and home fades and the title page entrance) now runs on the compositor with Web Animations instead of being redrawn from JavaScript every frame, so a short freeze while the page is being set up can no longer make the poster jump ahead. The flight time now grows with distance and uses a gentler ease-out. The flight still follows the real poster position, and rounded corners keep the same size while it grows or shrinks. Also applies to More like this and back.","ali84umer@gmail.com"],["v47","Faster first open of a title. (1) The poster now starts flying the moment you tap: the heavy page setup (title, hero, skeleton, tabs) runs right after the first animation frame instead of before it, so there is no stall before the poster moves. (2) The hero backdrop is downloaded and decoded together with the details (starting on touch-down and in the background prefetch), so it appears with the page instead of popping in a moment later. (3) The minimum skeleton time is 0.45s (was 0.7s) and the page is revealed as soon as details and backdrop are ready (backdrop wait capped at 0.9s). (4) Background prefetch of the first cards now starts after 0.3s (was 1.2s), so cards tapped right after launch are more often already loaded.","ali84umer@gmail.com"],["v46","Fix: the title page hero (and the poster behind its image) no longer flashes a colored placeholder before the backdrop loads. The placeholder is now a neutral dark gradient that matches the loading skeleton, instead of a random color per show.","ali84umer@gmail.com"],["v45","Removed the built-in demo content (ONE PIECE, The Apothecary, Black Clover and the other sample cards, and the sample show text in the title page). Home rows now start empty and fill only with real TMDB data, so no demo poster can flash while navigating; the rows keep their height meanwhile, so nothing jumps.","ali84umer@gmail.com"],["v44","Fix: after tapping reload, the grey loading placeholders could stay on top of the loaded cards (cards opened on tap but stayed hidden). This happened when reload was tapped again within about 1.5s of the previous one: the old placeholder was still fading out, and the new one was never removed. Now every placeholder is cleared on reveal, old ones are removed before a new load starts, and an empty row can no longer break the load.","ali84umer@gmail.com"],["v43","Proper bottom navigation: five tabs (Anime, Manga, Explore, Schedule, Library) with line icons, a sliding indicator on top of the active tab, a bolder and slightly lifted active icon, press feedback, a blurred bar and accessible buttons. Tapping a tab switches page with a fade-in; tapping the active tab scrolls back to the top. Anime is the home page; the other four show a placeholder until they are built.","alirajpoot7438@gmail.com"],["v42","Title page: the text title shown when a show has no title art is now white (was red) and set in a logo-style typeface (Bebas Neue: tall, condensed, uppercase, letter-spaced) so it reads like a title logo instead of plain text. The font is loaded at start so the title does not change shape after the page opens; without internet it falls back to Impact.","alirajpoot7438@gmail.com"],["v41","Fix: some titles (many in More like this) showed plain text instead of title art. Title art is now also fetched in Japanese and used when a show has no English or language-less logo (English first, then language-less, then Japanese). If a logo image fails to load, the next best one is tried before falling back to the text title.","alirajpoot7438@gmail.com"],["v40","Fix: the title art blur reveal no longer stalls for seconds. The page used to wait for the logo image to download (up to 3s, and up to 3s again if the first try timed out) before it revealed anything, and then for the image to decode. Now the page reveals as soon as the details are in, the title skeleton box keeps shimmering until the logo is ready, and the logo then blur-fades in on its own. The logo is downloaded once (shared between the background load and the page), decode waits at most 0.25s, and a logo that never arrives falls back to the text title after 8s.","alirajpoot7438@gmail.com"],["v39","Title page tabs: switching is now smooth (a sliding underline, the old tab slides and fades out while the new one slides in, and the height eases to fit). More like this cards now follow the same rules as the home cards: the poster flies from the tapped card to the title page poster (shared element transition) with the page entrance effect, taps start loading on touch-down, the first few are loaded quietly in the background so they open ready, and cards stagger in when the tab opens. Back now returns step by step: the poster flies back into its card in the previous title page, and from the first title page it flies back to the home card.","alirajpoot7438@gmail.com"],["v38","Title page: added two tabs under the details box. Details shows the cast (photo, name, character) and the extra info not in the top details: original title, rating, network, studio, country, language, first/last aired, next episode and creators. More like this shows similar titles; tap one to open it in place (back then fades out to the list). Both tabs get the same shimmer skeleton, shaped as soon as the details arrive.","alirajpoot7438@gmail.com"],["v37","Fix: the flying poster no longer lands with a sudden drop. It used to fly to the spot where the title page poster was when you tapped, but the title page layout (genres, tagline, synopsis) could change while it flew, moving that spot. The flight now follows the poster\u2019s real position every frame, and if the layout changes after it has landed the poster glides to its new place instead of jumping.","alirajpoot7438@gmail.com"],["v36","Fix: the title page skeleton now takes its real shape as soon as the show details arrive. The genre chips, tagline and synopsis are laid out at their final size (text hidden under the shimmer) instead of showing 2 sample chips and then jumping when the content lands. The title art now lands inside the skeleton box it was sized from: the final logo is fitted to that box (it used to be re-sized from the trimmed image, so the box and the logo differed), and the box height stays fixed.","alirajpoot7438@gmail.com"],["v35","Fix: the poster no longer waits (up to 0.35s) before flying open. It flies the moment you tap. To keep the no-skeleton, no-resize reveal, the first cards of each row now load their details and title art quietly in the background, so most taps open fully ready. Anything not ready yet opens with the skeleton, sized from the logo dimensions as in v34.","aloneboy7438@gmail.com"],["v34","Title art skeleton now sizes itself from the logo dimensions TMDB reports as soon as the show details arrive (before the page opens if they arrive within the tap head start), so the placeholder is already close to the final logo size and the swap only fades in.","aloneboy7438@gmail.com"],["v33","Title page head start: details and title art now start loading on touch-down. If they are ready within about 0.35s of the tap, the genres, title art and synopsis are filled in before the page opens, so it only fades in with no skeleton and no resizing; otherwise it falls back to the skeleton as before.","aloneboy7438@gmail.com"],["v32","Title page: removed the genre chip limit. All genres now show at once, with no +N or Less chip.","aloneboy7438@gmail.com"],["v31","Open/close poster animation: the flying poster now resizes by width and height instead of being stretched with a scale transform, so the picture is never squashed and the rounded corners stay the same size while it grows or shrinks.","aloneboy7438@gmail.com"],["v30","Fix: home no longer stays stuck on grey loading placeholders. TMDB requests now time out after 8s and retry once, then show an error toast and unlock reload and the tabs.","aloneboy7438@gmail.com"],["v29","Title page: Watch now button moved up beside the poster, under the genre chips and tagline.","aloneboy7438@gmail.com"],["v28","Title page: synopsis now sits right under the poster row, with the details box below it.","aloneboy7438@gmail.com"],["v27","Title page: the horizontal hairlines in the details box are inset 14px from each side, so they no longer touch the outer border.","aloneboy7438@gmail.com"],["v26","Title page: the horizontal hairlines in the details box are now drawn as grid gaps, so they run edge to edge and join the outer border with no break.","aloneboy7438@gmail.com"],["v25","Title page: poster is bigger again (120×180, was 100×150). It stays level with the bottom of the genres and tagline, so no gap appears below it.","aloneboy7438@gmail.com"],["v24","Title page: details moved into a full-width hairline box under the poster (2 columns, no middle divider); poster is 100×150 and sits level with the genres and tagline, removing the gap below it.","aloneboy7438@gmail.com"],["v23","Title page: genre chips are smaller (10px text, tighter padding and gaps), including the +N / Less chip.","aloneboy7438@gmail.com"],["v22","Title page: the title art is now anchored above the details, so a big logo grows upward over the banner instead of pushing the details, genres and synopsis down.","ali84umer@gmail.com"],["v21","Genre chips: shows the first 3 and a +N chip when a show has more than 4 genres; tap +N to reveal all of them, tap Less to fold them back.","ali84umer@gmail.com"],["v20","Synopsis is now limited to 4 lines with a Read more / Show less toggle that only appears when the text is long enough to be cut off.","ali84umer@gmail.com"],["v19","Title page: genre chips now sit under the details grid beside the poster (wrapping onto extra lines if needed); the synopsis starts full width below the card, followed by the Watch button. Poster made slightly taller.","ali84umer@gmail.com"],["v18","Title page details: the left column is now wider than the right so long seasons like \"Summer 2026\" show the full year instead of being cut off with an ellipsis.","ali84umer@gmail.com"],["v17","Title page details: icon rows now sit in a two-column grid (three rows of two) so the block is shorter and the synopsis starts higher.","ali84umer@gmail.com"],["v16","Title page details: removed the right-hand labels (Type, Status, Aired, Episodes, Runtime, Seasons) from the icon stack.","ali84umer@gmail.com"],["v15","Title page details: replaced the chip cloud with a vertical icon stack (type, status, aired, episodes, runtime, seasons); Completed shows in green; tagline only shows when a show has one.","ali84umer@gmail.com"],["v14","Title page: the synopsis now starts below the poster card at full width instead of wrapping beside it.","ali84umer@gmail.com"],["v13","In-app Account page: tap the avatar or the version tag to see your account, the app version and the full changelog. Version tag added to the header.","maliumer55@gmail.com"],["v12","Info sheet now shows the version, the account that made each edit, and a full changelog (version, edit, account).","maliumer55@gmail.com"],["v11","Title art now sizes itself: empty transparent margins are trimmed and each logo is scaled to a similar visual weight (small ones grow, huge ones shrink) within a min/max height and the column width.","maliumer55@gmail.com"],["v10","Title art reveal made slightly faster (about 0.4s instead of 0.55s, with a shorter start delay).","maliumer55@gmail.com"],["v09","Title art reveal tightened: shorter gap after the box clears, lighter blur and a smaller rise, so it lands together with the info chips instead of lagging behind them.","maliumer55@gmail.com"],["v08","Title art no longer blinks in: it now eases in over about 0.7s with a soft blur-to-sharp and a small rise, right after the placeholder box clears.","maliumer55@gmail.com"],["v07","Title art: the placeholder box now clears first (about 0.1s) and the logo fades in after it, so the box is never visible behind the logo.","maliumer55@gmail.com"],["v06","Fixed the title art crossfade not showing: the logo is now forced to start invisible (even when cached) so it fades in over the fading placeholder box.","maliumer55@gmail.com"],["v05","Title art now fades in while the placeholder box fades out (a crossfade), instead of the logo popping in on top of the dissolving box.","maliumer55@gmail.com"],["v04","Detail page shows the TMDB title art (logo) instead of plain text; falls back to the text title when a show has no logo.","alirajpoot7438@gmail.com"],["v03","Fixed blank posters (broken image URL quoting) and made cards a fixed width so long titles are cut off instead of stretching the row.","alirajpoot7438@gmail.com"],["v02","Built in the TMDB API token so data loads without pasting a key (a key saved in the avatar sheet still overrides it).","alirajpoot7438@gmail.com"],["v01","Live TMDB anime data: home rows, tabs, posters, backdrops and detail pages. Added version/changelog sheet (tap the avatar).","alirajpoot7438@gmail.com"]];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const lsGet=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const key=()=>(lsGet("tmdb_key")||KEY_CONST).trim();
+async function tm(path,params={}){const k=key();if(!k)throw new Error("nokey");
+  const u=new URL("https://api.themoviedb.org/3"+path);Object.entries({language:"en-US",...params}).forEach(([a,b])=>u.searchParams.set(a,b));
+  const o={};if(k.length>40)o.headers={Authorization:"Bearer "+k};else u.searchParams.set("api_key",k);
+  for(let a=0;;a++){const ac=new AbortController(),tid=setTimeout(()=>ac.abort(),8000);
+    try{const r=await fetch(u,{...o,signal:ac.signal});if(!r.ok){const e=new Error(r.status);e.final=r.status<500;throw e}const j=await r.json();clearTimeout(tid);return j}
+    catch(e){clearTimeout(tid);if(e.final||a>=1)throw e.name==="AbortError"?new Error("timed out, tap reload"):e;await wait(600)}}}
+const adate=d=>new Date(Date.now()-d*864e5).toISOString().slice(0,10);
+async function fetchRow(kind){
+  const base={with_genres:16,with_original_language:"ja",include_adult:false};
+  const q={air:{sort_by:"popularity.desc","air_date.gte":adate(30),"air_date.lte":adate(0)},pop:{sort_by:"popularity.desc","vote_count.gte":50},love:{sort_by:"vote_average.desc","vote_count.gte":300},done:{with_status:3,sort_by:"first_air_date.desc","first_air_date.lte":adate(0),"vote_count.gte":15},top:{sort_by:"vote_average.desc","vote_count.gte":500}}[kind];
+  const j=await tm("/discover/tv",{...base,...q});
+  return j.results.filter(x=>x.poster_path).slice(0,12).map(x=>{const h=(x.id*47)%360;return{id:x.id,t:x.name,s:"TV • "+(x.first_air_date||"").slice(0,4),c:"#1b1b21,#0f0f13",p:x.poster_path,b:x.backdrop_path,gi:x.genre_ids}})}
+const GN={10759:"Action & Adventure",16:"Animation",35:"Comedy",80:"Crime",99:"Documentary",18:"Drama",10751:"Family",10762:"Kids",9648:"Mystery",10763:"News",10764:"Reality",10765:"Sci-Fi & Fantasy",10766:"Soap",10767:"Talk",10768:"War & Politics",37:"Western"};
+const byId={};let rows={r1:[],r2:[],r3:[]},tab="air";
+const dcache={};
+async function getDetail(it){if(String(it.id)[0]==="s")return null;return dcache[it.id]||(dcache[it.id]=await tm("/tv/"+it.id,{append_to_response:"images,credits,recommendations",include_image_language:"en,ja,null"}))}
+const logoCache=new Map();
+function sizeLogo(c){const a=c.w/c.h,mw=Math.min(($("#dt").clientWidth||240)*.95,280),MH=84,mh=36;let w=Math.sqrt(15000*a),h=w/a,k=1;
+  if(h>MH)k=MH/h;if(w*k>mw)k=Math.min(k,mw/w);w*=k;h*=k;
+  if(h<mh){const k2=mh/h;w*=k2;h=mh;if(w>mw){w=mw;h=w/a}}
+  if(w>c.w*.8){const k3=c.w*.8/w;w*=k3;h*=k3}
+  c.dw=Math.round(w);c.dh=Math.round(h);return c}
+function prepLogo(url){return new Promise((res,rej)=>{
+  const plain=()=>{const i=new Image();i.onload=()=>res(sizeLogo({src:url,w:i.naturalWidth,h:i.naturalHeight}));i.onerror=rej;i.src=url};
+  const im=new Image();im.crossOrigin="anonymous";im.onerror=plain;
+  im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight,src=url;
+    try{const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=-1,y1=-1;
+      for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(d[(y*w+xx)*4+3]>16){if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(y<y0)y0=y;if(y>y1)y1=y}
+      if(x1>=0){const cw=x1-x0+1,ch=y1-y0+1;if(cw*ch<w*h*.97){const o=document.createElement("canvas");o.width=cw;o.height=ch;o.getContext("2d").drawImage(c,x0,y0,cw,ch,0,0,cw,ch);src=o.toDataURL("image/png");w=cw;h=ch}}}catch(e){}
+    res(sizeLogo({src,w,h}))};
+  im.src=url})}
+const logoBad={};
+function pickLogo(d){const rk=l=>l.iso_639_1==="en"?0:!l.iso_639_1?1:2;
+  return(((d&&d.images&&d.images.logos)||[]).filter(l=>l.file_path&&!logoBad[IMG+"w500"+l.file_path])).sort((a,b)=>rk(a)-rk(b)||b.vote_average-a.vote_average)[0]}
+const warmP={},logoP={};
+function logoPrep(url){return logoP[url]||(logoP[url]=(flying?flightP:Promise.resolve()).then(()=>prepLogo(url)).then(c=>{logoCache.set(url,c);return c}).catch(()=>{logoBad[url]=1;delete logoP[url];return null}))}
+function shapeSkel(it,d){const a=isOpen&&!busy?rect(dp):null;shapeSkel0(it,d);
+  if(a){const b=rect(dp),dy=a.top-b.top;if(Math.abs(dy)>.5){dp.style.transition="none";dp.style.transform=`translateY(${dy}px)`;void dp.offsetWidth;dp.style.transition="transform .3s cubic-bezier(.22,.61,.36,1)";dp.style.transform="";setTimeout(()=>{dp.style.transition=""},340)}}}
+function shapeSkel0(it,d){const gs=$(".g"),ps=[...document.querySelectorAll(".meta p"),$(".syn")];
+  setGenres(gs,(d.genres||[]).slice(0,8).map(x=>x.name));renderTabs(d);
+  ps[0].innerHTML="<em>"+esc(d.tagline||"")+"</em>";ps[0].style.display=d.tagline?"":"none";
+  ps[1].textContent=d.overview||"No description available.";setupSyn()}
+function presize(it){const d=dcache[it.id],e=$("#dt"),lg=pickLogo(d);let dw,dh;
+  if(lg&&lg.width&&lg.height){const w=Math.min(500,lg.width),c=sizeLogo({w,h:w*lg.height/lg.width});dw=c.dw;dh=c.dh}else{dw=Math.round((e.clientWidth||200)*.9);dh=72}
+  e.style.height=dh+"px";e.style.setProperty("--skr","calc(100% - "+dw+"px)");e._est={dw,dh};
+  const names=d?(d.genres||[]).map(x=>x.name):(it.gi||[]).map(i=>GN[i]).filter(Boolean);setGenres($(".g"),names.slice(0,8));
+  const t=$(".meta p");t.innerHTML=d&&d.tagline?"<em>"+esc(d.tagline)+"</em>":"";t.style.display=t.innerHTML?"":"none"}
+function estLogo(it,d,force){if(flying){flightP.then(()=>estLogo(it,d,force));return}if(!d||(!force&&!(cur===it.id&&det.classList.contains("loading"))))return;
+  shapeSkel(it,d)}
+const bdP={};
+function bdLoad(it){if(!it||!it.b)return Promise.resolve();return bdP[it.b]||(bdP[it.b]=new Promise(r=>{const im=new Image();im.onload=()=>{(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(r)};im.onerror=()=>r();im.src=IMG+"w780"+it.b}))}
+function warm(it,full){bdLoad(it);return warmP[it.id]||(warmP[it.id]=getDetail(it).then(d=>{estLogo(it,d);
+  const ls=(d&&d.images&&d.images.logos)||[],lg=pickLogo(d);
+  if(!lg)return d;const url=IMG+"w500"+lg.file_path;if(logoCache.has(url))return d;
+  const lp=logoPrep(url);return full?Promise.race([lp,wait(3000)]).then(()=>d):d
+}).catch(e=>{delete warmP[it.id];throw e}))}
+function isReady(it){if(String(it.id)[0]==="s")return true;const d=dcache[it.id];if(!d)return false;
+  const ls=(d.images&&d.images.logos)||[],lg=pickLogo(d);
+  return !lg||logoCache.has(IMG+"w500"+lg.file_path)}
+let pfTok=0;
+function prefetch(){const tok=++pfTok,rs=["r1","r2","r3"].map(id=>rows[id].filter(it=>String(it.id)[0]!=="s").slice(0,6)),q=[];
+  for(let k=0;k<6;k++)rs.forEach(r=>r[k]&&q.push(r[k]));
+  setTimeout(function next(){if(tok!==pfTok||!q.length)return;warm(q.shift(),true).catch(()=>{}).then(()=>setTimeout(next,220))},300)}
+document.addEventListener("pointerdown",e=>{const c=e.target.closest(".card");if(c&&!c.classList.contains("sk")&&!isOpen&&byId[c.dataset.i])warm(byId[c.dataset.i]).catch(()=>{})},{passive:true});
+
+const fmtDate=s=>{if(!s)return"";const t=new Date(s+"T00:00:00");return isNaN(t)?s:t.toLocaleDateString("en",{day:"numeric",month:"short",year:"numeric"})};
+const langName=c=>{try{return new Intl.DisplayNames(["en"],{type:"language"}).of(c)||c}catch(e){return c}};
+const recMap={};let recTok=0,curIt=null;const stack=[];
+function infoRows(d){const r=[],nm=a=>(a||[]).map(x=>x.name).filter(Boolean);
+  if(d.original_name&&d.original_name!==d.name)r.push(["Original title",d.original_name]);
+  if(d.vote_count)r.push(["Rating","★ "+Number(d.vote_average).toFixed(1)+" · "+d.vote_count.toLocaleString("en")+" votes"]);
+  const nw=nm(d.networks).slice(0,3);if(nw.length)r.push(["Network",nw.join(", ")]);
+  const st=nm(d.production_companies).slice(0,3);if(st.length)r.push(["Studio",st.join(", ")]);
+  if(d.origin_country&&d.origin_country.length)r.push(["Country",d.origin_country.join(", ")]);
+  if(d.original_language)r.push(["Language",langName(d.original_language)]);
+  if(d.first_air_date)r.push(["First aired",fmtDate(d.first_air_date)]);
+  if(d.status==="Ended"&&d.last_air_date&&d.last_air_date!==d.first_air_date)r.push(["Last aired",fmtDate(d.last_air_date)]);
+  const ne=d.next_episode_to_air;if(ne&&ne.air_date)r.push(["Next episode",fmtDate(ne.air_date)+(ne.episode_number?" · EP "+ne.episode_number:"")]);
+  const cr=nm(d.created_by).slice(0,3);if(cr.length)r.push(["Created by",cr.join(", ")]);
+  return r}
+function imBox(path,size,alt){return path?`<div class="im"><img src="${IMG}${size}${path}" alt="${esc(alt)}" decoding="async" onload="this.classList.add('ld')"></div>`:`<div class="im"><span class="ini">${esc((alt||"?").trim().charAt(0).toUpperCase())}</span></div>`}
+const epCache={};let epD=null,epN=0,epShown=30;
+const epSkel=()=>Array(4).fill('<div class="ep"><div class="eph"><div class="im"></div><div><b class="t">Episode title</b><i class="t">00 Jan 0000</i><p class="t">Episode description loading, please wait.</p></div></div></div>').join("");
+const epSeasons=()=>{const a=((epD&&epD.seasons)||[]).filter(x=>x.episode_count),m=a.filter(x=>x.season_number>0);return m.length?m:a};
+function initEps(d){const pe=$("#pe");epD=d;if(!d){pe.classList.add("wait");pe.innerHTML=epSkel();return}
+  const a=epSeasons();if(!a.length){pe.classList.remove("wait");pe.innerHTML='<div class="pe">No episodes available.</div>';return}
+  showSeason(a[0].season_number)}
+async function showSeason(n){const d=epD,pe=$("#pe"),key=d.id+"_"+n,a=epSeasons();epN=n;epShown=30;
+  const nav=a.length>1?`<div class="sn">${a.map(x=>`<button type="button" data-s="${x.season_number}" class="${x.season_number===n?"on":""}">Season ${x.season_number}</button>`).join("")}</div>`:"";
+  if(!epCache[key]){pe.classList.add("wait");pe.innerHTML=nav+epSkel();
+    try{epCache[key]=(await tm("/tv/"+d.id+"/season/"+n)).episodes||[]}catch(e){if(epD===d&&epN===n){pe.classList.remove("wait");pe.innerHTML=nav+'<div class="pe">Couldn’t load episodes. <button type="button" class="epm" data-r="1">Try again</button></div>'}return}
+    if(epD!==d||epN!==n)return}
+  pe.classList.remove("wait");pe.innerHTML=nav+'<input class="eps" type="search" placeholder="Search by number or name" aria-label="Search episodes"><div class="epw"><div class="epl"></div></div>';
+  const box=$("#pe .epl");box.addEventListener("scroll",shade,{passive:true});if(window.ResizeObserver)new ResizeObserver(shade).observe(box);
+  $("#pe .eps").addEventListener("input",()=>{epShown=30;box.scrollTop=0;drawEps(key)});drawEps(key)}
+// each edge fade grows with how much is hidden in that direction
+function shade(){const b=$("#pe .epl");if(!b)return;const w=b.parentNode;const f=v=>Math.max(0,Math.min(1,v/48));w.style.setProperty("--t",f(b.scrollTop));w.style.setProperty("--b",f(b.scrollHeight-b.clientHeight-b.scrollTop))}
+function drawEps(key){const all=epCache[key]||[],box=$("#pe .epl"),q=$("#pe .eps").value.trim().toLowerCase();
+  const l=!q?all:/^\d+$/.test(q)?all.filter(x=>String(x.episode_number).startsWith(String(+q))):all.filter(x=>((x.name||"")+" "+(x.overview||"")).toLowerCase().includes(q));
+  box.innerHTML=l.length?l.slice(0,epShown).map(x=>`<div class="ep"><div class="eph"><div class="im">${x.still_path?`<img loading="lazy" decoding="async" src="${IMG}w300${x.still_path}" alt="" onload="this.classList.add('ld')" onerror="this.remove()">`:""}</div><div><b>${esc(x.episode_number)}. ${esc(x.name||"Episode "+x.episode_number)}</b><i>${esc([fmtDate(x.air_date),x.runtime?x.runtime+"m":""].filter(Boolean).join(" • "))}</i><p>${esc(x.overview||"No description yet.")}</p></div></div></div>`).join("")+(l.length>epShown?'<button type="button" class="epm" data-m="1">Show more episodes</button>':""):`<div class="pe">${q?"No episodes match your search.":"No episodes available."}</div>`;shade()}
+$("#pe").addEventListener("click",e=>{const sb=e.target.closest("[data-s]");if(sb){showSeason(+sb.dataset.s);return}
+  if(e.target.closest("[data-r]")){showSeason(epN);return}
+  if(e.target.closest("[data-m]")){epShown+=30;drawEps(epD.id+"_"+epN);return}
+  const ep=e.target.closest(".ep");if(ep&&!$("#pe").classList.contains("wait"))(ep.classList.toggle("open"),shade())});
+const curTab=()=>!$("#pe").hidden?"e":!$("#pm").hidden?"m":"d";
+
+const charCache={};
+const normName=s=>String(s||"").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/\([^)]*\)/g,"").replace(/[^a-z0-9]/g,"");
+async function getCharacterData(d){
+  const title=(d&&d.name)||"";
+  if(!title)return [];
+  const cacheKey=String(d.id)+"|"+title;
+  if(charCache[cacheKey])return charCache[cacheKey];
+  const query=`query ($search:String) { Media(search:$search,type:ANIME,isAdult:false) { title { romaji english native } characters(sort:FAVOURITES_DESC,perPage:50) { edges { node { name { full } image { large } } voiceActors(language:JAPANESE) { name { full } } } } } }`;
+  try{
+    const res=await fetch("https://graphql.anilist.co",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query,variables:{search:title}})});
+    if(!res.ok)throw new Error("AniList request failed");
+    const json=await res.json(),edges=json?.data?.Media?.characters?.edges||[];
+    const chars=edges.map(e=>({name:e.node?.name?.full||"",image:e.node?.image?.large||"",actors:(e.voiceActors||[]).map(a=>a.name?.full||"").filter(Boolean)})).filter(x=>x.name&&x.image);
+    charCache[cacheKey]=chars;return chars;
+  }catch(e){charCache[cacheKey]=[];return []}
+}
+async function renderCharacterRow(d,cast){
+  const host=$("#character-cast");if(!host)return;
+  host.innerHTML="";
+  const chars=await getCharacterData(d);
+  if(!chars.length||!isOpen||cur!==d.id)return;
+  const used=new Set(),matched=[];
+  for(const person of cast){
+    const role=normName(person.character);
+    const actor=normName(person.name);
+    let found=chars.find(ch=>!used.has(ch)&&role&&normName(ch.name)===role);
+    if(!found&&role)found=chars.find(ch=>!used.has(ch)&&(normName(ch.name).includes(role)||role.includes(normName(ch.name))));
+    if(!found&&actor)found=chars.find(ch=>!used.has(ch)&&ch.actors.some(a=>normName(a)===actor));
+    if(found){used.add(found);matched.push({character:found,actor:person.name})}
+  }
+  if(!matched.length)return;
+  host.innerHTML=`<div class="pl">Characters</div><div class="charrow">${matched.map(({character,actor})=>`<div class="chitem"><div class="im"><img loading="lazy" decoding="async" src="${esc(character.image)}" alt="${esc(character.name)}"></div><b title="${esc(character.name)}">${esc(character.name)}</b><i title="${esc(actor)}">${esc(actor)}</i></div>`).join("")}</div>`;
+}
+function renderTabs(d){if(renderTabs._d===d)return;renderTabs._d=d;
+  const pd=$("#pd"),pm=$("#pm");let cast,rows,recs;
+  if(!d){cast=Array.from({length:8},()=>({name:"Loading",character:"Loading"}));rows=["Original title","Rating","Network","Studio","Language"].map(k=>[k,"Loading…"]);recs=Array.from({length:6},()=>({name:"Loading",s:"TV • 0000"}))}
+  else{cast=((d.credits&&d.credits.cast)||[]).slice(0,15);rows=infoRows(d);
+    let rs=((d.recommendations&&d.recommendations.results)||[]).filter(x=>x.poster_path);const an=rs.filter(x=>(x.genre_ids||[]).includes(16));if(an.length>=3)rs=an;
+    recs=rs.slice(0,12).map(x=>{const h=(x.id*47)%360,it={id:x.id,t:x.name,s:"TV • "+(x.first_air_date||"").slice(0,4),c:"#1b1b21,#0f0f13",p:x.poster_path,b:x.backdrop_path,gi:x.genre_ids};recMap[it.id]=it;return it})}
+  initEps(d);pd.classList.toggle("wait",!d);pm.classList.toggle("wait",!d);
+  let h="";
+  if(cast.length)h+=`<div class="pl">Cast</div><div class="cr">${cast.map((c,i)=>`<div class="cc" style="--i:${Math.min(i,9)}">${imBox(c.profile_path,"w185",c.name)}<b class="t">${esc(c.name)}</b><i class="t">${esc(c.character||"")}</i></div>`).join("")}</div><div id="character-cast"></div>`;
+  if(rows.length)h+=`<div class="pl">Info</div><div class="il">${rows.map(r=>`<div class="ir"><span class="ik">${esc(r[0])}</span><span class="iv t">${esc(r[1])}</span></div>`).join("")}</div>`;
+  pd.innerHTML=h||'<div class="pe">No extra details available.</div>';
+  if(d&&cast.length)renderCharacterRow(d,cast);
+  if(d){const tk=++recTok;recs.slice(0,4).forEach((x,k)=>setTimeout(()=>{if(tk===recTok&&isOpen)warm(x).catch(()=>{})},1600+k*400))}
+  pm.innerHTML=recs.length?`<div class="rg">${recs.map((x,i)=>`<div class="rc" data-i="${x.id||""}" style="--i:${Math.min(i,9)}">${imBox(x.p,"w342",x.t)}<b class="t">${esc(x.t||"Loading")}</b><i class="t">${esc(x.s)}</i></div>`).join("")}</div>`:'<div class="pe">No similar titles found.</div>'}
+function moveInd(snap){const b=document.querySelector("#pt .ptb button.on"),i=$("#ind");if(!b||!i)return;if(snap)i.style.transition="none";i.style.width=b.offsetWidth+"px";i.style.transform=`translateX(${b.offsetLeft}px)`;if(snap){void i.offsetWidth;i.style.transition=""}}
+let tabEnd=null;
+function selTab(k,anim){
+  if(tabEnd)tabEnd();
+  const pd=$("#pd"),pe=$("#pe"),pm=$("#pm"),pw=$("#pw"),now=curTab(),tabs={d:pd,e:pe,m:pm};
+  document.querySelectorAll("#pt .ptb button").forEach(b=>b.classList.toggle("on",b.dataset.t===k));moveInd(!anim);
+  if(!anim||k===now){pd.hidden=k!=="d";pe.hidden=k!=="e";pm.hidden=k!=="m";return}
+  const to=tabs[k],fr=tabs[now],dir="dem".indexOf(k)>"dem".indexOf(now)?1:-1,h0=pw.offsetHeight;
+  pw.style.height=h0+"px";pw.style.overflow="hidden";
+  fr.style.cssText="position:absolute;left:0;right:0;top:0;transition:opacity .2s ease,transform .3s cubic-bezier(.22,.61,.36,1)";
+  to.hidden=false;to.classList.remove("pin");void to.offsetWidth;to.classList.add("pin");
+  const h1=to.offsetHeight;to.style.opacity=0;to.style.transform=`translateX(${dir*22}px)`;void pw.offsetWidth;
+  pw.style.transition="height .3s cubic-bezier(.22,.61,.36,1)";pw.style.height=h1+"px";
+  to.style.transition="opacity .3s ease .05s,transform .3s cubic-bezier(.22,.61,.36,1)";to.style.opacity=1;to.style.transform="";
+  fr.style.opacity=0;fr.style.transform=`translateX(${-dir*22}px)`;
+  const t=setTimeout(end,360);
+  function end(){clearTimeout(t);tabEnd=null;fr.hidden=true;fr.style.cssText="";to.style.cssText="";pw.style.cssText="";to.classList.remove("pin")}
+  tabEnd=end}
+document.querySelectorAll("#pt .ptb button").forEach(b=>b.addEventListener("click",()=>selTab(b.dataset.t,true)));
+addEventListener("resize",()=>moveInd(true));moveInd(true);
+function setTitleBase(it){const dtE=$("#dt");dtE.textContent=it.t;dtE.classList.remove("hasLogo","fit","tl");dtE._est=null;dtE.style.height="";dtE.style.removeProperty("--skr");
+  $("#hero").style.setProperty("--hg",(it.b?`url('${IMG}w780${it.b}') center/cover,`:"")+`linear-gradient(180deg,${it.c})`);dp.style.setProperty("--g",g(it.c,it.p))}
+async function swapTo(it,el){
+  if(busy||!isOpen)return;busy=true;
+  const idx=String(it.id),grad=g(it.c,it.p),from=rect(el.querySelector(".im")||el);
+  stack.push({it:curIt,scroll:det.scrollTop,tab:curTab()});curIt=it;byId[it.id]=it;
+  setTitleBase(it);det.scrollTop=0;selTab("d");
+  const pre=!cache.has(idx)&&isReady(it);
+  if(pre){det.classList.remove("loading","swap");det.classList.add("instant");cur=it.id;resetEnter();fillDetail(it,dcache[it.id]);cache.add(idx)}
+  if(!pre&&!cache.has(idx)){presize(it);if(dcache[it.id]){estLogo(it,dcache[it.id],true);deferTabs(dcache[it.id])}else renderTabs(null)}
+  dp.style.visibility="hidden";
+  const first=!cache.has(idx);cur=it.id;
+  det.classList.remove("swap");det.classList.add("instant");det.classList.toggle("loading",first);setTimeout(()=>det.classList.remove("instant"),120);
+  const fin=()=>{cache.add(idx);if(cur===it.id&&det.classList.contains("loading")){det.classList.remove("loading");det.classList.add("swap");setTimeout(()=>det.classList.remove("swap"),600)}};
+  if(first){resetEnter();Promise.all([warm(it),new Promise(r=>setTimeout(r,700))]).then(([d])=>cur===it.id?fillDetail(it,d):null).then(fin).catch(()=>{if(cur===it.id)fillDetail(it,{overview:"Details unavailable."});fin()})}
+  else if(!pre)fillDetail(it,dcache[it.id]);
+  enter(true);
+  await fly(from,()=>rect(dp),grad,360,null);
+  dp.style.visibility="visible";busy=false}
+function exitGhost(ghost,top,ms){
+  ghost.style.pointerEvents="none";ghost.setAttribute("aria-hidden","true");
+  det.after(ghost);ghost.scrollTop=top;
+  ghost.querySelector("#dposter").style.visibility="hidden";
+  ghost.querySelectorAll(".pin").forEach(e=>e.classList.remove("pin"));
+  const o={duration:ms,easing:"cubic-bezier(.4,0,.6,1)",fill:"both"};
+  [[".meta",20],[".sec",18],[".synw",16],[".pt",16]].forEach(([sel,y])=>ghost.querySelector(sel).animate([{transform:"translateY(0px)"},{transform:`translateY(${y}px)`}],o));
+  ghost.querySelector("#hero").animate([{transform:"scale(1)"},{transform:"scale(1.14)"}],o);
+  ghost.animate([{opacity:1},{opacity:0}],o).finished.catch(()=>{}).then(()=>ghost.remove());
+}
+async function popBack(){
+  if(busy)return;busy=true;
+  enterAnims.forEach(a=>a.cancel());enterAnims=[];
+  const ghost=det.cloneNode(true),top=det.scrollTop; // a copy of the page being left, so it can exit while the poster flies
+  const prev=stack.pop(),leaving=curIt&&curIt.id,from=rect(dp),grad=dp.style.getPropertyValue("--g"),it=prev.it;
+  curIt=it;cur=it.id;
+  setTitleBase(it);resetEnter();
+  dp.animate([{opacity:0},{opacity:1}],{duration:450,easing:OUT}); // the earlier poster fades in while the other one flies back to its card
+  det.classList.remove("loading","swap");det.classList.add("instant");setTimeout(()=>det.classList.remove("instant"),120);
+  fillDetail(it,dcache[it.id]||{overview:"Details unavailable."});selTab(prev.tab);det.scrollTop=prev.scroll;
+  const rc=[...$("#pm").querySelectorAll(".rc")].find(x=>x.dataset.i==leaving),im=rc&&rc.querySelector(".im");
+  enter(true);
+  exitGhost(ghost,top,im?450:400);
+  if(im){rc.style.visibility="hidden";await fly(from,()=>rect(im),grad,450,null);rc.style.visibility="visible"}
+  dp.style.visibility="visible";busy=false}
+// replays the first-load sequence of the open title: forget its details, show the skeletons, load again
+async function reloadTitle(){
+  if(busy||!isOpen||!curIt||det.classList.contains("loading"))return;
+  const it=curIt,idx=String(it.id),btn=$("#again");if(idx[0]==="s")return;
+  const old=dcache[it.id],lg=pickLogo(old),url=lg?IMG+"w500"+lg.file_path:"";
+  delete dcache[it.id];delete warmP[it.id];if(url){logoCache.delete(url);delete logoP[url]}cache.delete(idx);
+  btn.classList.add("spin");setTitleBase(it);
+  det.classList.remove("swap");det.classList.add("instant","loading");setTimeout(()=>det.classList.remove("instant"),120);
+  presize(it);renderTabs(null);
+  let d;try{[d]=await Promise.all([warm(it),wait(1200)])}catch(e){if(old)dcache[it.id]=old;d=old||{overview:"Details unavailable."}}
+  btn.classList.remove("spin");if(cur!==it.id)return;
+  await fillDetail(it,d);if(cur!==it.id)return;
+  cache.add(idx);det.classList.remove("loading");det.classList.add("swap");setTimeout(()=>det.classList.remove("swap"),600)}
+$("#again").addEventListener("click",reloadTitle);
+function goBack(){stack.length?popBack():close()}
+$("#pm").addEventListener("click",e=>{const c=e.target.closest(".rc");if(c&&recMap[c.dataset.i])swapTo(recMap[c.dataset.i],c)});
+document.addEventListener("pointerdown",e=>{const c=e.target.closest(".rc");if(c&&recMap[c.dataset.i]&&!busy)warm(recMap[c.dataset.i]).catch(()=>{})},{passive:true});
+function fillDetail(it,d){
+  const sp=[...document.querySelectorAll(".dr span")],ps=[...document.querySelectorAll(".meta p"),$(".syn")],gs=$(".g");d=d||{};
+  const dt=d.first_air_date?new Date(d.first_air_date):null,m=dt?dt.getMonth():0;
+  const st={"Ended":"Completed","Returning Series":"Airing","Canceled":"Canceled"}[d.status]||d.status||"–";
+  const rt=(d.episode_run_time&&d.episode_run_time[0])||(d.last_episode_to_air&&d.last_episode_to_air.runtime);
+  sp[0].textContent="TV";sp[1].textContent=st;sp[1].parentElement.classList.toggle("ok",st==="Completed");
+  sp[2].textContent=dt?["Winter","Spring","Summer","Fall"][Math.floor(((m+1)%12)/3)]+" "+dt.getFullYear():"–";
+  sp[3].textContent=d.number_of_episodes?d.number_of_episodes+" eps":"– eps";sp[4].textContent=rt?rt+"m":"–";sp[5].textContent=d.number_of_seasons?d.number_of_seasons+(d.number_of_seasons>1?" seasons":" season"):"–";
+  ps[0].innerHTML="<em>"+esc(d.tagline||"")+"</em>";ps[0].style.display=d.tagline?"":"none";
+  ps[1].textContent=d.overview||"No description available.";setupSyn();
+  setGenres(gs,(d.genres||[]).slice(0,8).map(x=>x.name));deferTabs(d);
+  const lg=pickLogo(d);
+  const fade=det.classList.contains("loading"),dtE=$("#dt"),url=lg?IMG+"w500"+lg.file_path:"";dtE.classList.toggle("hasLogo",!!(lg&&fade));
+  const clr=()=>{dtE.style.height="";dtE.style.removeProperty("--skr");dtE.classList.remove("fit");dtE._est=null};const put=c=>{const est=fade?dtE._est:null;let w=c.dw,h=c.dh;if(est){const k=Math.min(est.dw/w,est.dh/h);w=Math.round(w*k);h=Math.round(h*k);dtE.classList.add("fit")}else clr();dtE.innerHTML=`<img${fade?"":' class="on"'} src="${c.src}" alt="${esc(it.t)}" style="width:${w}px;height:${h}px">`;return dtE.querySelector("img")};
+  const show=im=>fade?(im.decode?Promise.race([im.decode(),wait(250)]):Promise.resolve()).catch(()=>{}).then(()=>{void im.offsetWidth;im.classList.add("on")}):Promise.resolve();
+  let done=Promise.resolve();
+  if(!lg){if(fade&&dtE._est)dtE.classList.add("fit");else clr();dtE.innerHTML=esc(it.t)}
+  else{const c0=logoCache.get(url);
+    if(c0)done=Promise.race([show(put(c0)),wait(400)]);
+    else{dtE.classList.add("tl");const art=Promise.race([logoPrep(url),wait(8000).then(()=>null)]).then(c=>{if(cur!==it.id)return;dtE.classList.remove("tl");if(c)return show(put(c));if(logoBad[url]&&pickLogo(d))return fillDetail(it,d);if(dtE._est)dtE.classList.add("fit");dtE.textContent=it.t}).catch(()=>{if(cur===it.id){dtE.classList.remove("tl");clr();dtE.textContent=it.t}});
+      // first load: hold the reveal for the title art, but after 1.5s show the title as text and let the art fade in later
+      if(fade)done=Promise.race([art,wait(1500).then(()=>{if(cur!==it.id||!dtE.classList.contains("tl"))return;dtE.classList.remove("tl");if(dtE._est)dtE.classList.add("fit");dtE.textContent=it.t})])}}
+  if(d.backdrop_path&&cur==it.id)$("#hero").style.setProperty("--hg",`url('${IMG}w780${d.backdrop_path}') center/cover,linear-gradient(180deg,${it.c})`);
+  return fade?Promise.all([done,Promise.race([bdLoad(it),wait(1500)])]):done}
+// building the cast and similar-title lists (dozens of images) mid-flight stalls the screen, so it waits for the landing
+function deferTabs(d){if(flying&&d){tabOwner=d;renderTabs(null);flightP.then(()=>{if(tabOwner===d){tabOwner=null;renderTabs(d)}})}else{tabOwner=null;renderTabs(d)}}
+function setGenres(g,list){const k=[...list].sort().join("\u0001");if(g._k===k&&g.children.length)return;g._k=k;g._l=list;g._o=false;drawGenres(g)}
+function drawGenres(g){const l=g._l||[];g.innerHTML=l.map(x=>"<span>"+esc(x)+"</span>").join("")}
+let synAnim=null;
+function setupSyn(){if(synAnim)synAnim.cancel();synAnim=null;const p=$(".syn"),w=$(".synw"),b=$("#more");w.style.overflow="";w.classList.remove("open");p.classList.add("clamp");b.hidden=true;b.textContent="Read more";requestAnimationFrame(()=>{if(p.scrollHeight>p.clientHeight+1)b.hidden=false})}
+$("#more").addEventListener("click",()=>{if(synAnim)synAnim.finish();
+  const p=$(".syn"),w=$(".synw"),open=p.classList.contains("clamp");
+  const set=o=>{p.classList.toggle("clamp",!o);w.classList.toggle("open",o)};
+  const h0=w.offsetHeight;set(open);const h1=w.offsetHeight;if(!open)set(true); // stay unfolded while closing
+  $("#more").textContent=open?"Show less":"Read more";w.style.overflow="hidden";
+  const an=synAnim=w.animate([{height:h0+"px"},{height:h1+"px"}],{duration:320,easing:"cubic-bezier(.22,.61,.36,1)",fill:"forwards"});
+  an.onfinish=()=>{set(open);an.cancel();w.style.overflow="";synAnim=null}});
+addEventListener("resize",()=>{const p=$(".syn"),b=$("#more");if(p.classList.contains("clamp"))b.hidden=!(p.scrollHeight>p.clientHeight+1)});
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),3500)}
+function openInfo(){$("#sheet").innerHTML=`<h3>Account</h3>
+<div class="acc"><div class="av2"></div><div><b>${esc(EDITOR)}</b><br><small>Yozora ${esc(VERSION)} · last edited by this account</small></div></div>
+<h4>Changelog</h4>${CHANGELOG.map(c=>`<div class="ce"><div class="ch"><b>${esc(c[0])}</b><small>${esc(c[2]||"unknown")}</small></div><p>${esc(c[1])}</p></div>`).join("")}
+<h4>TMDB key</h4><small>v3 key or v4 token; saved on this device</small>
+<input id="kin" placeholder="Paste TMDB API key" value="${esc(lsGet("tmdb_key"))}"><button id="ksave">Save &amp; reload</button> <button id="kclose">Close</button>`;
+  $("#info").hidden=false;$("#kclose").onclick=()=>$("#info").hidden=true;
+  $("#ksave").onclick=()=>{lsSet("tmdb_key",$("#kin").value.trim());$("#info").hidden=true;load()}}
+$("#vp").textContent=VERSION;$("#vp").addEventListener("click",()=>openInfo());$("#info").addEventListener("click",e=>{if(e.target.id==="info")$("#info").hidden=true});
+function render(){["r1","r2","r3"].forEach(id=>{const row=$("#"+id);row.querySelectorAll(":scope>.card").forEach(n=>n.remove());
+  if(!rows[id].length)row.insertAdjacentHTML("beforeend",Array(8).fill('<div class="card ph" style="visibility:hidden;pointer-events:none"><div class="poster"></div><b>&nbsp;</b><i>&nbsp;</i></div>').join(""));rows[id].forEach(it=>{byId[it.id]=it;row.insertAdjacentHTML("beforeend",`<div class="card" data-i="${it.id}"><div class="poster" style="--g:${g(it.c,it.p)}"></div><b>${esc(it.t)}</b><i>${it.s}</i></div>`)})});prefetch()}
+function reveal(){home.classList.remove("hold");clearTimeout(reveal._t);reveal._t=setTimeout(()=>home.classList.remove("lock"),1500);["r1","r2","r3"].forEach((id,k)=>{$("#"+id).querySelectorAll(".skov").forEach(ov=>{if(ov._gone)return;ov._gone=1;ov.style.background="transparent";[...ov.children].forEach((c,j)=>{c.style.transitionDelay=(k*90+j*65)+"ms"});requestAnimationFrame(()=>requestAnimationFrame(()=>{[...ov.children].forEach(c=>{c.style.opacity=0})}));setTimeout(()=>ov.remove(),1500)})})}
+const home=$("#home"),det=$("#detail"),dp=$("#dposter");
+const rect=el=>{const r=el.getBoundingClientRect();return{left:r.left,top:r.top,width:r.width,height:r.height}};
+let active=null,busy=false,isOpen=false,cache=new Set(),cur=null,enterAnims=[],flyMs=360;
+const EASE="cubic-bezier(.3,0,.2,1)",OUT="cubic-bezier(.215,.61,.355,1)";
+function resetEnter(){enterAnims.forEach(a=>a.cancel());enterAnims=[];document.querySelectorAll("#dt,.meta,.sec,.synw,.pt,.ptb,.g,.watch,#back,.meta .g span,.sec .dr,.pp:not([hidden]) .ep,.pp:not([hidden]) .rc,.pp:not([hidden]) .cc,.pp:not([hidden]) .ir,.pp:not([hidden]) .pe,.pp:not([hidden]) .pl,.pp:not([hidden]) .sn,.pp:not([hidden]) .eps").forEach(e=>{e.style.opacity="";e.style.transform=""});$("#hero").style.transform="";$("#hero").style.opacity="";}
+// Motion runs on the compositor (Web Animations): a main-thread stall (page setup, decoding) can no longer make the poster jump.
+const SCALE="cubic-bezier(.5,0,.2,1)",IND=!!(window.CSS&&CSS.supports&&CSS.supports("translate","1px 1px")&&CSS.supports("scale","1 1"));
+function fly(from,to,grad,ms,extra){
+  const f=document.createElement("div");f.className="fly";f.style.setProperty("--g",grad);const lay=document.createElement("div");lay.style.cssText=`position:fixed;left:0;top:0;right:0;height:${extra?$("nav").getBoundingClientRect().top:det.getBoundingClientRect().bottom}px;overflow:hidden;z-index:20;pointer-events:none`;document.body.appendChild(lay);lay.appendChild(f);
+  const T=typeof to==="function"?to:()=>to;let t0=T();
+  flying=true;det.classList.add("flying");
+  ms=Math.min(680,ms+Math.hypot(t0.left-from.left,t0.top-from.top)*.55);flyMs=ms;
+  const W=t0.width,H=t0.height;
+  f.style.cssText+=`;left:0;top:0;width:${W}px;height:${H}px;transform-origin:0 0;will-change:transform`;
+  const tf=r=>`translate3d(${r.left}px,${r.top}px,0) scale(${r.width/W},${r.height/H})`;
+  // position and size use separate animations so the size growth can ease in gently instead of popping at the start
+  const kfs=(r0,r1)=>IND?[[{translate:`${r0.left}px ${r0.top}px`},{translate:`${r1.left}px ${r1.top}px`}],[{scale:`${r0.width/W} ${r0.height/H}`},{scale:`${r1.width/W} ${r1.height/H}`}]]:[[{transform:tf(r0)},{transform:tf(r1)}]];
+  const mk=(r0,r1,oT,oS)=>kfs(r0,r1).map((k,i)=>f.animate(k,i?oS:oT));
+  const o={duration:ms,easing:EASE,fill:"both"};
+  const main=mk(from,t0,o,{...o,easing:SCALE}),anims=[...main];
+  if(extra)anims.push(...extra(o));
+  const far=(a,b)=>Math.abs(a.left-b.left)+Math.abs(a.top-b.top)+Math.abs(a.width-b.width)+Math.abs(a.height-b.height)>.5;
+  // called once, when the page layout has settled early in the flight: re-aims the landing spot (small jump, since progress is still low)
+  const me={retarget(){const t=T();if(!far(t,t0))return;t0=t;kfs(from,t).forEach((k,i)=>main[i].effect.setKeyframes(k))}};curFly=me;
+  const pr=Promise.all(anims.map(x=>x.finished)).then(async()=>{
+    const t=T();
+    // if the page still changed shape by the time it landed, glide the last bit instead of jumping
+    if(far(t,t0))await Promise.all(mk(t0,t,{duration:180,easing:OUT,fill:"both"},{duration:180,easing:OUT,fill:"both"}).map(x=>x.finished)).catch(()=>{});
+    lay.remove();return anims}).finally(()=>{flying=false;if(curFly===me)curFly=null;det.classList.remove("flying")});
+  flightP=pr.then(()=>new Promise(r=>requestAnimationFrame(()=>r())),()=>{});
+  return pr;
+}
+const e3=p=>1-Math.pow(1-p,3);
+function enter(fh){
+  enterAnims.forEach(a=>a.cancel());enterAnims=[];
+  const k=Math.max(1,flyMs/400),hero=$("#hero");
+  const run=(el,kf,o,end)=>{if(!el)return;const an=el.animate(kf,{easing:OUT,fill:"both",...o});enterAnims.push(an);an.onfinish=()=>{Object.assign(el.style,end);an.cancel()}};
+  const rise=(el,delay,y=14,duration=330)=>run(el,[{opacity:0,transform:`translateY(${y}px)`},{opacity:1,transform:"translateY(0px)"}],{duration:duration*k,delay:delay*k},{opacity:"1",transform:"translateY(0px)"});
+  run(hero,[{transform:"scale(1.14)"},{transform:"scale(1)"}],{duration:520*k},{transform:"scale(1)"});
+  if(fh)run(hero,[{opacity:.3},{opacity:1}],{duration:420*k},{opacity:"1"});
+
+  // The poster is deliberately excluded: fly() owns its position and size during
+  // the shared-element transition, and changing its transform would alter the
+  // measured landing rectangle. Only the surrounding content gets an entrance.
+  [[".meta",110,20],[".synw",145,16],[".sec",180,18],[".pt",215,16],["#back",60,0]].forEach(([sel,d,y])=>rise($(sel),d,y,350));
+
+  // Reveal the metadata chips and information rows individually rather than as one block.
+  [...document.querySelectorAll(".meta .g span")].forEach((el,i)=>rise(el,210+i*32,9,260));
+  [...document.querySelectorAll(".sec .dr")].forEach((el,i)=>rise(el,245+i*28,8,270));
+
+  // The tab strip and the currently visible panel get their own cascading entrance.
+  rise($(".ptb"),275,10,280);
+  const panel=$(".pp:not([hidden])");
+  if(panel){
+    const items=panel.querySelectorAll(".ep,.rc,.cc,.ir,.pe,.pl,.sn,.eps");
+    [...items].forEach((el,i)=>rise(el,315+i*24,10,300));
+    // Also animate direct content wrappers when a panel is built from grouped markup.
+    if(!items.length)[...panel.children].forEach((el,i)=>rise(el,315+i*28,10,300));
+  }
+}
+// the entrance played backwards: same distances and stagger, reversed order and easing
+function leave(ms,whole){
+  enterAnims.forEach(a=>a.cancel());enterAnims=[];
+  const k=ms/520;
+  const run=(el,kf,dur,d)=>{const an=el.animate(kf,{duration:dur*k,delay:(520-dur-d)*k,easing:"cubic-bezier(.645,0,.785,.39)",fill:"both"});enterAnims.push(an);return an.finished};
+  const list=[[".meta",110,20],[".sec",120,18],[".synw",130,16],[".pt",140,16]];if(whole)list.push(["#back",60,0]);
+  const all=list.map(([sel,d,y])=>run($(sel),[{opacity:1,transform:"translateY(0px)"},{opacity:0,transform:`translateY(${y}px)`}],340,d));
+  all.push(run($("#hero"),[{transform:"scale(1)"},{transform:"scale(1.14)"}],520,0));
+  return Promise.all(all).catch(()=>{});
+}
+async function open(card){
+  if(busy)return;busy=true;stack.length=0;
+  const it=byId[card.dataset.i],grad=g(it.c,it.p);curIt=it;
+  active=card.querySelector(".poster");
+  const from=rect(active),idx=card.dataset.i;
+  active.style.visibility="hidden";dp.style.visibility="hidden";
+  det.style.pointerEvents="auto";det.style.opacity=0;det.style.visibility="hidden";
+  const fp=fly(from,()=>rect(dp),grad,360,o=>[det.animate([{opacity:0},{opacity:1,offset:.714},{opacity:1}],o),home.animate([{opacity:1},{opacity:.15}],o)]);
+  await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
+  selTab("d");det.scrollTop=0;
+  // Clear any inline animation state left by the previous title before building this one.
+  resetEnter();
+  $("#dt").textContent=it.t;$("#dt").classList.remove("hasLogo","fit","tl");$("#dt")._est=null;$("#dt").style.height="";$("#dt").style.removeProperty("--skr");
+  $("#hero").style.setProperty("--hg",(it.b?`url('${IMG}w780${it.b}') center/cover,`:"")+`linear-gradient(180deg,${it.c})`);
+  dp.style.setProperty("--g",grad);
+  const pre=!cache.has(idx)&&isReady(it);
+  if(pre){det.classList.remove("loading","swap");det.classList.add("instant");cur=it.id;fillDetail(it,dcache[it.id]);cache.add(idx)}
+  if(!pre&&!cache.has(idx)){presize(it);if(dcache[it.id]){estLogo(it,dcache[it.id],true);deferTabs(dcache[it.id])}else renderTabs(null)}
+  const first=!cache.has(idx);cur=it.id;
+  det.classList.remove("swap");det.classList.add("instant");det.classList.toggle("loading",first);setTimeout(()=>det.classList.remove("instant"),120);
+  const fin=()=>{cache.add(idx);if(cur===it.id&&det.classList.contains("loading")){det.classList.remove("loading");det.classList.add("swap");setTimeout(()=>det.classList.remove("swap"),600)}};
+  // Fetch details in parallel, but never make the visual entrance wait for network,
+  // backdrop decoding, logo decoding, or an arbitrary minimum timeout.
+  if(first){
+    warm(it).then(d=>{if(cur===it.id){fillDetail(it,d);fin()}})
+      .catch(()=>{if(cur===it.id){fillDetail(it,{overview:"Details unavailable."});fin()}});
+  }else if(!pre){
+    fillDetail(it,dcache[it.id]||{overview:"Details unavailable."});
+  }
+  det.style.visibility="";
+  if(curFly)curFly.retarget();
+  const anims=await fp;
+  det.style.opacity=1;home.style.opacity=.15;anims.forEach(a=>a.cancel());dp.style.visibility="visible";
+  // One deterministic trigger for every path: exactly after the shared poster lands.
+  if(cur===it.id)enter();
+  isOpen=true;busy=false;
+}
+async function close(){
+  if(busy)return;busy=true;
+  const from=rect(dp),to=rect(active),grad=dp.style.getPropertyValue("--g");
+  dp.style.visibility="hidden";
+  const anims=await fly(from,to,grad,340,o=>{leave(o.duration*.65,true);return[det.animate([{opacity:1},{opacity:1,offset:.4},{opacity:0,offset:.9},{opacity:0}],o),home.animate([{opacity:.15},{opacity:1}],o)]});
+  home.style.opacity=1;active.style.visibility="visible";
+  det.style.pointerEvents="none";det.style.opacity=0;isOpen=false;busy=false;anims.forEach(a=>a.cancel());resetEnter();
+}
+document.addEventListener("click",e=>{const c=e.target.closest(".card");if(c&&!c.classList.contains("sk")&&!isOpen)open(c)});
+$("#back").addEventListener("click",goBack);
+function skeleton(first){home.classList.add("lock");if(first)home.classList.add("hold");["r1","r2","r3"].forEach(id=>{const row=$("#"+id);row.querySelectorAll(".skov").forEach(o=>o.remove());const html=Array(8).fill('<div class="card sk"><div class="poster"></div><b></b><i></i></div>').join("");
+  const ov=document.createElement("div");ov.className="skov";ov.innerHTML=html;ov.style.left=row.scrollLeft+"px";ov.style.right="auto";const s=row.scrollLeft,lc=[...row.children].filter(c=>c.classList.contains("card")).pop(),end=lc?lc.getBoundingClientRect().right-row.getBoundingClientRect().left:row.clientWidth;ov.style.width=Math.min(row.clientWidth,end)+"px";ov.style.boxSizing="border-box";if(s<=14){ov.style.paddingLeft=(14-s)+"px"}else{ov.style.paddingLeft="0";ov.firstElementChild.style.marginLeft=((((14-s)%102)+102)%102-102)+"px"}if(!first)ov.style.opacity=0;row.appendChild(ov);if(!first)requestAnimationFrame(()=>requestAnimationFrame(()=>{ov.style.opacity=1}))})}
+let loading=false,boot=true;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function load(){if(loading||isOpen||busy)return;loading=true;cache.clear();const f=boot;boot=false;$("#reload").classList.add("spin");try{skeleton(f)}catch(e){}
+  try{const [x,y,z]=await Promise.all([fetchRow(tab),fetchRow("done"),fetchRow("top"),wait(800)]);
+    if(x.length)rows.r1=x;if(y.length)rows.r2=y;if(z.length)rows.r3=z;render();prefetch()}
+  catch(e){toast(e.message==="nokey"?"Add your TMDB key: tap the avatar":"TMDB error: "+e.message)}
+  reveal();loading=false;$("#reload").classList.remove("spin")}
+const PG={manga:["Manga","Manga is on its way","Reading and tracking manga will live here."],explore:["Explore","Explore is coming soon","Browse by genre, season and studio here."],schedule:["Schedule","Schedule is coming soon","A weekly airing calendar will show up here."],library:["Library","Your library is empty","Titles you save will show up here."]};
+let page="anime";
+function moveNind(snap){const b=document.querySelector("nav button.on"),i=$("#nind");if(!b||!i)return;if(snap)i.style.transition="none";i.style.transform=`translateX(${b.offsetLeft+b.offsetWidth/2-13}px)`;if(snap){void i.offsetWidth;i.style.transition=""}}
+function replay(el){el.classList.remove("pgin");void el.offsetWidth;el.classList.add("pgin")}
+function goPage(p){
+  if(isOpen||busy)return;
+  if(p===page){const sc=p==="anime"?home:$("#other");sc.scrollTo({top:0,behavior:"smooth"});return}
+  page=p;document.querySelectorAll("nav button").forEach(b=>{const on=b.dataset.p===p;b.classList.toggle("on",on);on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});moveNind();
+  try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
+  const o=$("#other");
+  if(p==="anime"){o.hidden=true;home.classList.remove("off");replay(home)}
+  else{const [t,h,sub]=PG[p],svg=document.querySelector(`nav button[data-p="${p}"] svg`).outerHTML;o.innerHTML=`<h1>${esc(t)}</h1><div class="emp">${svg}<b>${esc(h)}</b><span>${esc(sub)}</span></div>`;o.scrollTop=0;home.classList.add("off");o.hidden=false;replay(o)}}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>goPage(b.dataset.p)));
+addEventListener("resize",()=>moveNind(true));moveNind(true);
+$(".av").addEventListener("click",openInfo);
+document.querySelectorAll(".tabs span").forEach((s,i)=>s.addEventListener("click",()=>{if(loading)return;document.querySelectorAll(".tabs span").forEach(n=>n.classList.remove("on"));s.classList.add("on");tab=["air","pop","love"][i];load()}));
+render();load();$("#reload").addEventListener("click",load);
+</script>
+</body>
+</html>
