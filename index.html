@@ -545,8 +545,6 @@ async function open(card){
   active.style.visibility="hidden";dp.style.visibility="hidden";
   det.style.pointerEvents="auto";det.style.opacity=0;det.style.visibility="hidden";
   const fp=fly(from,()=>rect(dp),grad,360,o=>[det.animate([{opacity:0},{opacity:1,offset:.714},{opacity:1}],o),home.animate([{opacity:1},{opacity:.15}],o)]);
-  // Start the surrounding content while the poster is in its final approach, not after it has fully landed.
-  const entranceTimer=setTimeout(()=>{if(cur===it.id)enter()},Math.round(flyMs*.30));
   await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,0)));
   selTab("d");det.scrollTop=0;
   // Clear any inline animation state left by the previous title before building this one.
@@ -570,6 +568,10 @@ async function open(card){
   }
   det.style.visibility="";
   if(curFly)curFly.retarget();
+  // Start WAAPI entrances only after the current title's DOM is ready. Using
+  // animation delays (rather than a timer) keeps cached second opens in sync
+  // even when synchronous detail rendering briefly blocks the main thread.
+  if(cur===it.id)enter();
   const anims=await fp;
   det.style.opacity=1;home.style.opacity=.15;anims.forEach(a=>a.cancel());dp.style.visibility="visible";
   // The content entrance has already begun during the poster flight; keep the poster animation independent.
