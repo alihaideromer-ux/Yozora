@@ -40,3 +40,10 @@ const controller = new AbortController();
 controller.abort(new Error("user cancelled"));
 await assert.rejects(manager.resolve(params, { signal: controller.signal }), /user cancelled/);
 console.log("Provider manager tests passed: ordered fallback, preferred server, episode/type validation, URL validation, cooldown and cancellation.");
+
+const all = new ProviderManager();
+all.register("first", { resolve: async () => ({ url: "https://cdn.example/first.m3u8" }) }, { priority: 2 });
+all.register("second", { resolve: async () => ({ url: "https://cdn.example/second.m3u8" }) }, { priority: 1 });
+const allResult = await all.resolveAll(params);
+assert.deepEqual(allResult.sources.map(source => source.url), ["https://cdn.example/first.m3u8", "https://cdn.example/second.m3u8"]);
+assert.equal(allResult.sources[1].provider, "second");
