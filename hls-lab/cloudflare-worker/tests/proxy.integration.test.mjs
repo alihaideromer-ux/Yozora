@@ -45,4 +45,4 @@ assert.ok(segmentPath, "fMP4 media segment URI is missing");
 assert.ok(segmentPath.startsWith(proxyBase), "fMP4 media segment URI was not rewritten through the proxy");
 await fetchResource(segmentPath, "fMP4 media segment");
 
-console.log("Proxy integration tests passed: AES-128 manifest and 16-byte key, fMP4 EXT-X-MAP and media segment.");
+// Live integration coverage runs against the deployed Cloudflare Worker.\nconsole.log("Proxy integration tests passed: AES-128 manifest and 16-byte key, fMP4 EXT-X-MAP and media segment.");
