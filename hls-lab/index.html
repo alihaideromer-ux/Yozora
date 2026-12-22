@@ -45,6 +45,11 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 </section>
 <section class="grid">
 <div class="card">
+<h2>AniList anime search</h2>
+<div class="row"><input id="animeSearch" type="search" placeholder="Search anime title — e.g. Frieren, Naruto, Dorohedoro"><button class="primary" id="searchAnime" type="button">Search AniList</button></div>
+<div id="animeResults" class="presets" style="margin-top:10px"></div>
+<p class="note" id="selectedAnimeLabel" aria-live="polite">Search and select an anime to fill its AniList ID.</p>
+<div style="height:16px;border-top:1px solid var(--line);margin-top:16px"></div>
 <h2>Koma provider · Xanime</h2>
 <div class="row">
 <input id="anilistId" inputmode="numeric" placeholder="AniList anime ID">
@@ -105,7 +110,26 @@ var quality=document.getElementById('quality'),speed=document.getElementById('sp
 var audioTrack=document.getElementById('audioTrack'),subtitleTrack=document.getElementById('subtitleTrack');
 var proxyInput=document.getElementById('proxy'),refererInput=document.getElementById('referer'),fallbackInput=document.getElementById('fallbackSources');
 var statusText=document.getElementById('statusText'),dot=document.getElementById('dot'),logBox=document.getElementById('log');
+var selectedAnime=null;
 var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){if(type==='engine')document.getElementById('engine').textContent=data.name;log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});log('HLS quality variants: '+(levels.map(function(x){return (x.height||'?')+'p';}).join(', ')||'none reported'));},onTracks:function(tracks){audioTrack.innerHTML='<option value="-1">Default</option>';subtitleTrack.innerHTML='<option value="-1">Off</option>';(tracks.audio||[]).forEach(function(t){var o=document.createElement('option');o.value=t.index;o.textContent=t.name+(t.lang?' ('+t.lang+')':'');audioTrack.appendChild(o);});(tracks.subtitles||[]).forEach(function(t){var o=document.createElement('option');o.value=t.key||('hls:'+t.index);o.textContent=(t.external?'External · ':'')+t.name+(t.lang&&t.lang!=='und'?' ('+t.lang+')':'');subtitleTrack.appendChild(o);});log('Tracks detected: '+(tracks.audio||[]).length+' audio, '+(tracks.subtitles||[]).length+' subtitles');}});
+document.getElementById('searchAnime').addEventListener('click',async function(){
+ var query=document.getElementById('animeSearch').value.trim(),results=document.getElementById('animeResults'),button=this;
+ if(query.length<2){log('Enter at least two characters to search AniList.');return;}
+ button.disabled=true;button.textContent='Searching…';results.innerHTML='';
+ try{
+  var endpoint=new URL('/provider/anilist-search',proxyInput.value.trim());endpoint.searchParams.set('q',query);
+  var response=await fetch(endpoint.toString()),payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||('AniList search returned '+response.status));
+  if(!payload.results||!payload.results.length){results.textContent='No anime found.';return;}
+  payload.results.forEach(function(anime){
+   var item=document.createElement('button');item.type='button';item.textContent=anime.title+(anime.year?' · '+anime.year:'')+' · ID '+anime.id+(anime.episodes?' · '+anime.episodes+' eps':'');
+   item.addEventListener('click',function(){selectedAnime=anime;document.getElementById('anilistId').value=String(anime.id);document.getElementById('selectedAnimeLabel').textContent='Selected: '+anime.title+' · AniList ID '+anime.id+(anime.malId?' · MAL ID '+anime.malId:'');log('Selected AniList anime: '+anime.title+' (ID '+anime.id+').');Array.from(results.querySelectorAll('button')).forEach(function(b){b.classList.remove('active');});item.classList.add('active');});
+   results.appendChild(item);
+  });log('AniList returned '+payload.results.length+' matching anime.');
+ }catch(error){log('ANILIST SEARCH FAILED · '+error.message);document.getElementById('selectedAnimeLabel').textContent='Search failed: '+error.message;}
+ finally{button.disabled=false;button.textContent='Search AniList';}
+});
+document.getElementById('animeSearch').addEventListener('keydown',function(event){if(event.key==='Enter')document.getElementById('searchAnime').click();});
 function log(message){logBox.textContent+='\n['+new Date().toLocaleTimeString()+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
 function fmt(seconds){if(!isFinite(seconds))return '—';var s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
 async function loadWithProviders(primaryUrl){
