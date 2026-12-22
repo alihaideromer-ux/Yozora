@@ -2,7 +2,7 @@ const XANIME = "https://xanime.me";
 const ANILIST = "https://graphql.anilist.co";
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36";
 
-function unpackRecords(data) {
+export function unpackRecords(data) {
   const pool = data?._objs;
   if (!Array.isArray(pool) || pool.length > 80000) throw new Error("Invalid Xanime data");
   function value(v) {
