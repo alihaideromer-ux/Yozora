@@ -72,6 +72,18 @@ async function handle(request, env) {
   if (url.pathname === "/health") {
     return Response.json({ status: "ok", service: APP, version: "1.0.0" }, { headers: cors });
   }
+  if (url.pathname === "/proxy/inspect" && request.method === "GET") {
+    const raw = url.searchParams.get("url") || "";
+    try {
+      const parsed = new URL(raw);
+      const allowed = isAllowedHost(parsed.hostname, env);
+      let reason = "";
+      try { validateUrl(raw, env); } catch (error) { reason = error.message || "URL validation failed"; }
+      return Response.json({ host: parsed.hostname, allowed, valid: !reason, reason }, { headers: cors });
+    } catch (_) {
+      return Response.json({ host: "", allowed: false, valid: false, reason: "Invalid upstream URL" }, { status: 400, headers: cors });
+    }
+  }
   if (url.pathname === "/provider/xanime" && request.method === "GET") {
     try {
       const result = await resolveXanime({ anilistId:url.searchParams.get("anilistId"), malId:url.searchParams.get("malId"), title:url.searchParams.get("title"), ep:url.searchParams.get("ep"), type:url.searchParams.get("type") || "sub" }, env);
