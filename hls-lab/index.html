@@ -50,7 +50,7 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <input id="anilistId" inputmode="numeric" placeholder="AniList anime ID">
 <input id="episodeNumber" inputmode="numeric" placeholder="Episode">
 <select id="audioType"><option value="sub">Sub</option><option value="dub">Dub</option></select>
-<button class="primary" id="resolveXanime" type="button">Find sources</button><button id="testEpisode2" type="button">Test Episode 2 · Sub</button><button id="testDub" type="button">Test Episode 1 · Dub</button>
+<button class="primary" id="resolveXanime" type="button">Find sources</button><button id="testEpisode2" type="button">Test Episode 2 · Sub</button><button id="testDub" type="button">Test Episode 1 · Dub</button><button id="testEpisode2Dub" type="button">Test Episode 2 · Dub</button>
 </div>
 <div id="xanimeSources" class="presets" style="margin-top:10px"></div><p class="note" id="providerSummary" aria-live="polite">No provider source resolved yet.</p>
 <p class="note">Uses Koma's active Xanime provider flow: AniList title matching → exact Xanime series → exact episode → sub/dub source selection.</p>
@@ -154,6 +154,7 @@ document.getElementById('resolveXanime').addEventListener('click',async function
 });
 document.getElementById('testEpisode2').addEventListener('click',function(){document.getElementById('episodeNumber').value='2';document.getElementById('audioType').value='sub';document.getElementById('resolveXanime').click();});
 document.getElementById('testDub').addEventListener('click',function(){document.getElementById('episodeNumber').value='1';document.getElementById('audioType').value='dub';document.getElementById('resolveXanime').click();});
+document.getElementById('testEpisode2Dub').addEventListener('click',function(){document.getElementById('episodeNumber').value='2';document.getElementById('audioType').value='dub';document.getElementById('resolveXanime').click();});
 document.getElementById('load').addEventListener('click',function(){log('Load requested: '+sourceInput.value);loadWithProviders(sourceInput.value.trim());});
 document.getElementById('reload').addEventListener('click',function(){player.reload();});
 document.getElementById('recover').addEventListener('click',function(){player.recover();});
