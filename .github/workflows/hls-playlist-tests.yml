@@ -36,3 +36,4 @@ jobs:
       - name: Run playlist regression tests
         working-directory: hls-lab/cloudflare-worker
         run: node tests/playlist.test.mjs
+# Trigger a branch-only regression run after workflow updates.
