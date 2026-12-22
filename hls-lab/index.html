@@ -48,6 +48,9 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <h2>Stream source</h2>
 <div class="row"><input id="source" type="url" spellcheck="false" placeholder="Paste an .m3u8 URL"><button class="primary" id="load">Load stream</button></div>
 <div style="height:10px"></div>
+<label class="field" style="display:block;margin-bottom:6px">FALLBACK SOURCES · ONE M3U8 URL PER LINE</label>
+<textarea id="fallbackSources" rows="3" placeholder="Paste backup stream URLs, one per line" style="width:100%;resize:vertical;background:#191c21;color:var(--text);border:1px solid #343942;border-radius:8px;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace"></textarea>
+<div style="height:10px"></div>
 <label class="field" style="display:block;margin-bottom:6px">OPTIONAL PROXY ENDPOINT</label>
 <input id="proxy" type="url" spellcheck="false" value="https://yozora-hls-proxy.alihaideromer.workers.dev/proxy/stream" placeholder="https://your-api.example.com/proxy/stream" style="width:100%">
 <div style="height:8px"></div>
@@ -83,21 +86,34 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 </main>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
 <script src="./anikoko-adapter.js"></script>
-<script>
+<script type="module">
+import { ProviderManager } from "./provider-manager.mjs";
 (function(){
 'use strict';
 var video=document.getElementById('video'),sourceInput=document.getElementById('source');
 var quality=document.getElementById('quality'),speed=document.getElementById('speed');
 var audioTrack=document.getElementById('audioTrack'),subtitleTrack=document.getElementById('subtitleTrack');
-var proxyInput=document.getElementById('proxy'),refererInput=document.getElementById('referer');
+var proxyInput=document.getElementById('proxy'),refererInput=document.getElementById('referer'),fallbackInput=document.getElementById('fallbackSources');
 var statusText=document.getElementById('statusText'),dot=document.getElementById('dot'),logBox=document.getElementById('log');
 var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){if(type==='engine')document.getElementById('engine').textContent=data.name;log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});},onTracks:function(tracks){audioTrack.innerHTML='<option value="-1">Default</option>';subtitleTrack.innerHTML='<option value="-1">Off</option>';(tracks.audio||[]).forEach(function(t){var o=document.createElement('option');o.value=t.index;o.textContent=t.name+(t.lang?' ('+t.lang+')':'');audioTrack.appendChild(o);});(tracks.subtitles||[]).forEach(function(t){var o=document.createElement('option');o.value=t.index;o.textContent=t.name+(t.lang?' ('+t.lang+')':'');subtitleTrack.appendChild(o);});log('Tracks detected: '+(tracks.audio||[]).length+' audio, '+(tracks.subtitles||[]).length+' subtitles');}});
 function log(message){logBox.textContent+='\n['+new Date().toLocaleTimeString()+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
 function fmt(seconds){if(!isFinite(seconds))return '—';var s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
-document.getElementById('load').addEventListener('click',function(){try{log('Load requested: '+sourceInput.value);player.load({url:sourceInput.value,proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()},{startTime:video.currentTime||0});}catch(error){statusText.textContent='Load failed';dot.className='dot bad';log('START ERROR: '+(error&&error.message||error));}});
+async function loadWithProviders(primaryUrl){
+ var urls=[primaryUrl].concat(fallbackInput.value.split(String.fromCharCode(10)).map(function(v){return v.trim();}).filter(Boolean)).filter(Boolean);
+ if(urls.length===1){player.load({url:urls[0],proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()});return;}
+ var manager=new ProviderManager(),sequence=0;
+ urls.forEach(function(url){var id='manual-'+(++sequence);manager.register(id,{resolve:async function(){return {url:url,referer:refererInput.value.trim()};}},{priority:urls.length-sequence});});
+ try{
+  var resolved=await manager.resolveAll({animeId:1,episode:1,type:'sub'});
+  log('Provider manager resolved '+resolved.sources.length+' candidate sources.');
+  resolved.failures.forEach(function(f){log('Provider skipped · '+f.provider+' · '+f.message);});
+  player.loadCandidates(resolved.sources.map(function(s){return Object.assign({},s,{proxyBase:proxyInput.value.trim()});}));
+ }catch(error){statusText.textContent='No valid sources';dot.className='dot bad';log('PROVIDER RESOLUTION FAILED · '+error.message);}
+}
+document.getElementById('load').addEventListener('click',function(){log('Load requested: '+sourceInput.value);loadWithProviders(sourceInput.value.trim());});
 document.getElementById('reload').addEventListener('click',function(){player.reload();});
 document.getElementById('recover').addEventListener('click',function(){player.recover();});
-document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){var selected=button.getAttribute('data-url');sourceInput.value=selected;statusText.textContent='Starting '+button.textContent+'…';dot.className='dot';log('Selected preset: '+selected);try{if(!window.YozoraHLSPlayer){throw new Error('Playback adapter did not load. Refresh the page.');}player.load({url:selected,proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()});}catch(error){statusText.textContent='Load failed';dot.className='dot bad';log('START ERROR: '+(error&&error.message||error));}});});
+document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){var selected=button.getAttribute('data-url');sourceInput.value=selected;statusText.textContent='Starting '+button.textContent+'…';dot.className='dot';log('Selected preset: '+selected);try{if(!window.YozoraHLSPlayer){throw new Error('Playback adapter did not load. Refresh the page.');}loadWithProviders(selected);}catch(error){statusText.textContent='Load failed';dot.className='dot bad';log('START ERROR: '+(error&&error.message||error));}});});
 document.getElementById('refererCheck').addEventListener('click',async function(){var ref=refererInput.value.trim()||'https://yozora.example/hls-lab/';var testUrl=proxyInput.value.trim()+'?url='+encodeURIComponent('https://httpbingo.org/headers')+'&referer='+encodeURIComponent(ref);log('Checking upstream Referer: '+ref);try{var response=await fetch(testUrl);var payload=await response.json();var received=payload.headers&&payload.headers.Referer||payload.headers&&payload.headers.referer||[];if(!Array.isArray(received))received=[received];var ok=received.indexOf(ref)!==-1;log('REFERER CHECK '+(ok?'PASSED':'FAILED')+' · upstream received: '+JSON.stringify(received));statusText.textContent=ok?'Referer forwarded':'Referer not confirmed';dot.className='dot '+(ok?'good':'bad');}catch(error){log('REFERER CHECK ERROR · '+(error&&error.message||error));statusText.textContent='Referer check failed';dot.className='dot bad';}});
 audioTrack.addEventListener('change',function(){player.setAudioTrack(audioTrack.value);log('Audio track '+audioTrack.value);});
 subtitleTrack.addEventListener('change',function(){player.setSubtitleTrack(subtitleTrack.value);log('Subtitle track '+subtitleTrack.value);});
