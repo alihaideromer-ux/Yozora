@@ -86,4 +86,5 @@ assert.equal(
   upstream(rewrittenNested[4]),
   "https://cdn.example.test/catalog/high/playlist.m3u8?token=nested"
 );
-\nconsole.log("Playlist rewrite tests passed: master variants, nested playlists, audio/subtitle renditions, relative/absolute URLs, query strings, AES key URI, EXT-X-MAP URI, and segment paths.");
+
+console.log("Playlist rewrite tests passed: master variants, nested playlists, audio/subtitle renditions, relative/absolute URLs, query strings, AES key URI, EXT-X-MAP URI, and segment paths.");
