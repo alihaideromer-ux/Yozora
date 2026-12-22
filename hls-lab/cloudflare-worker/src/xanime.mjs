@@ -67,7 +67,7 @@ export async function resolveXanime({anilistId, ep, type}, env) {
     const sources = rows.filter(n => String(n.ep_id) === String(episode.ep_id) &&
       String(n.src_type).toLowerCase() === type && typeof n.souPath === "string" &&
       /^https:\/\//i.test(n.souPath)).slice(0,8).map(n => ({
-        url:n.souPath, subtitles:subtitleTracks(n.track), provider:"Xanime", referer
+        url:new URL(n.souPath,XANIME).href, subtitles:subtitleTracks(n.track), provider:"Xanime", referer
       }));
     if (!sources.length) throw new Error("Xanime returned no "+type+" sources for this episode.");
     return {provider:"Xanime",anilistId:id,episode:episodeNumber,type,sources,referer};
