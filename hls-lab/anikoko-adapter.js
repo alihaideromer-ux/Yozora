@@ -9,7 +9,7 @@ function YozoraHLSPlayer(options){
   this.onState=options.onState||function(){};
   this.onLevels=options.onLevels||function(){};
   this.onTracks=options.onTracks||function(){};
-  this.instance=null;this.sequence=0;this.watchdog=null;this.url='';this.source=null;
+  this.instance=null;this.sequence=0;this.watchdog=null;this.url='';this.source=null;this.candidates=[];this.candidateIndex=0;
 }
 YozoraHLSPlayer.prototype.emit=function(type,detail){this.onEvent(type,detail||{});};
 YozoraHLSPlayer.prototype.state=function(value,kind){this.onState(value,kind||'');};
@@ -26,6 +26,8 @@ YozoraHLSPlayer.prototype.destroy=function(){
   if(this.instance){try{this.instance.destroy();}catch(e){}this.instance=null;}
   this.video.pause();this.video.removeAttribute('src');this.video.load();
 };
+YozoraHLSPlayer.prototype.loadCandidates=function(sources,options){this.candidates=(sources||[]).slice();this.candidateIndex=0;if(this.candidates.length)this.load(this.candidates[0],options);};
+YozoraHLSPlayer.prototype.tryNextCandidate=function(reason){if(this.candidateIndex+1>=this.candidates.length){this.emit('failover-exhausted',{attempted:this.candidateIndex+1,reason:reason||'playback-error'});return false;}this.candidateIndex++;var next=this.candidates[this.candidateIndex];this.emit('source-failover',{index:this.candidateIndex+1,total:this.candidates.length,provider:next.provider||'source'});this.load(next,{startTime:0});return true;};
 YozoraHLSPlayer.prototype.load=function(source,options){
   options=options||{};
   var self=this,seq=++this.sequence;
@@ -82,7 +84,7 @@ YozoraHLSPlayer.prototype.load=function(source,options){
       self.state('Recovering from '+(data.details||data.type),'bad');
       if(data.type===Hls.ErrorTypes.NETWORK_ERROR){hls.startLoad();self.emit('recovery',{method:'network-restart'});}
       else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();self.emit('recovery',{method:'media-recovery'});}
-      else{self.state('Fatal HLS error — inspect Event log','bad');self.emit('fatal',{type:data.type,details:data.details,response:data.response||null});}
+      else{self.state('Fatal HLS error — trying next source','bad');self.emit('fatal',{type:data.type,details:data.details,response:data.response||null});if(!self.tryNextCandidate(data.details||data.type))self.state('All sources failed','bad');}
     });
     hls.loadSource(url);hls.attachMedia(this.video);
     this.emit('engine',{name:'hls.js '+(Hls.version||'')});
