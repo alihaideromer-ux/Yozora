@@ -91,6 +91,11 @@ YozoraHLSPlayer.prototype.load=function(source,options){
           var message='Manifest failed'+(code?' · HTTP '+code:'')+(host?' · '+host:'');
           self.state(message,'bad');
           self.emit('manifest-failed',{details:data.details,status:code,url:failedUrl||url,response:response});
+          if(code===400){
+            fetch(url,{method:'GET'}).then(function(r){return r.text().then(function(body){var detail=body;try{var json=JSON.parse(body);detail=json.error||json.message||body;}catch(e){}return {status:r.status,detail:String(detail).slice(0,220)};});})
+            .then(function(info){if(seq!==self.sequence)return;var diagnostic='Proxy rejected source · HTTP '+info.status+' · '+info.detail;self.state(diagnostic,'bad');self.emit('proxy-diagnostic',info);})
+            .catch(function(error){if(seq===self.sequence)self.emit('proxy-diagnostic',{error:error.message});});
+          }
           if(!self.tryNextCandidate(data.details||'manifest-error'))self.state(message,'bad');
         }else{hls.startLoad();self.emit('recovery',{method:'network-restart',details:data.details,status:code,url:failedUrl||url});}
       }
