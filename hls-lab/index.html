@@ -45,6 +45,16 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 </section>
 <section class="grid">
 <div class="card">
+<h2>Koma provider · Xanime</h2>
+<div class="row">
+<input id="anilistId" inputmode="numeric" placeholder="AniList anime ID">
+<input id="episodeNumber" inputmode="numeric" placeholder="Episode">
+<select id="audioType"><option value="sub">Sub</option><option value="dub">Dub</option></select>
+<button class="primary" id="resolveXanime" type="button">Find sources</button>
+</div>
+<div id="xanimeSources" class="presets" style="margin-top:10px"></div>
+<p class="note">Uses Koma's active Xanime provider flow: AniList title matching → exact Xanime series → exact episode → sub/dub source selection.</p>
+<div style="height:16px;border-top:1px solid var(--line);margin-top:16px"></div>
 <h2>Stream source</h2>
 <div class="row"><input id="source" type="url" spellcheck="false" placeholder="Paste an .m3u8 URL"><button class="primary" id="load">Load stream</button></div>
 <div style="height:10px"></div>
@@ -110,6 +120,29 @@ async function loadWithProviders(primaryUrl){
   player.loadCandidates(resolved.sources.map(function(s){return Object.assign({},s,{proxyBase:proxyInput.value.trim()});}));
  }catch(error){statusText.textContent='No valid sources';dot.className='dot bad';log('PROVIDER RESOLUTION FAILED · '+error.message);}
 }
+document.getElementById('resolveXanime').addEventListener('click',async function(){
+ var id=document.getElementById('anilistId').value.trim(),ep=document.getElementById('episodeNumber').value.trim(),type=document.getElementById('audioType').value;
+ var list=document.getElementById('xanimeSources'),button=this;
+ if(!/^\\d+$/.test(id)||!/^\\d+$/.test(ep)){log('Xanime lookup needs an AniList ID and episode number.');return;}
+ button.disabled=true;button.textContent='Resolving…';list.innerHTML='';
+ try{
+  var endpoint=proxyInput.value.trim().replace(/\\/proxy\\/stream.*$/,'/provider/xanime');
+  if(endpoint===proxyInput.value.trim())endpoint= new URL('/provider/xanime',proxyInput.value.trim()).href;
+  var response=await fetch(endpoint+'?anilistId='+encodeURIComponent(id)+'&ep='+encodeURIComponent(ep)+'&type='+type);
+  var data=await response.json();
+  if(!response.ok)throw new Error(data.error||('Provider returned '+response.status));
+  log('Koma Xanime found '+data.sources.length+' '+type+' source(s).');
+  data.sources.forEach(function(source,index){
+   var item=document.createElement('button');item.type='button';item.textContent='Xanime · Source '+(index+1)+(source.subtitles&&source.subtitles.length?' · '+source.subtitles.length+' subtitle(s)':'');
+   item.addEventListener('click',function(){
+    sourceInput.value=source.url;refererInput.value=source.referer||data.referer||'https://xanime.me/';
+    player.loadCandidates([{url:source.url,referer:refererInput.value,proxyBase:proxyInput.value.trim(),provider:'Xanime',subtitles:source.subtitles||[]}]);
+    log('Selected Koma Xanime source '+(index+1)+'.');
+   });list.appendChild(item);
+  });
+ }catch(error){log('XANIME RESOLUTION FAILED · '+error.message);statusText.textContent='Xanime lookup failed';dot.className='dot bad';}
+ finally{button.disabled=false;button.textContent='Find sources';}
+});
 document.getElementById('load').addEventListener('click',function(){log('Load requested: '+sourceInput.value);loadWithProviders(sourceInput.value.trim());});
 document.getElementById('reload').addEventListener('click',function(){player.reload();});
 document.getElementById('recover').addEventListener('click',function(){player.recover();});
