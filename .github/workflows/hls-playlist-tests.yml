@@ -1,0 +1,38 @@
+name: HLS playlist regression tests
+
+on:
+  push:
+    branches:
+      - hls-cloudflare-worker-v1
+    paths:
+      - "hls-lab/cloudflare-worker/src/**"
+      - "hls-lab/cloudflare-worker/tests/**"
+      - ".github/workflows/hls-playlist-tests.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "hls-lab/cloudflare-worker/src/**"
+      - "hls-lab/cloudflare-worker/tests/**"
+      - ".github/workflows/hls-playlist-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  playlist-tests:
+    name: Playlist rewrite tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run playlist regression tests
+        working-directory: hls-lab/cloudflare-worker
+        run: node tests/playlist.test.mjs
