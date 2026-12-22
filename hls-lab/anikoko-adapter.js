@@ -26,55 +26,63 @@ YozoraHLSPlayer.prototype.destroy=function(){
   this.video.pause();this.video.removeAttribute('src');this.video.load();
 };
 YozoraHLSPlayer.prototype.load=function(source,options){
-  options=options||{};var self=this,seq=++this.sequence;
+  options=options||{};
+  var self=this,seq=++this.sequence;
   var raw=typeof source==='string'?source:source.url;
   if(!raw||!/^https?:\/\//i.test(raw)){this.state('Invalid HTTP(S) stream URL','bad');return;}
   this.destroy();this.source=source;this.url=raw;
   var url=this.resolveUrl(source),resume=Number(options.startTime)||0;
-  this.state('Loading source');this.emit('source-loading',{url:raw,proxied:url!==raw});
+  this.state('Loading source');this.emit('source-loading',{url:raw,proxied:url!==raw,playbackUrl:url});
   this.watchdog=setTimeout(function(){
     if(seq!==self.sequence)return;
-    if(self.video.readyState<2){self.state('No playable media after 15 seconds','bad');self.emit('watchdog',{url:raw});}
+    if(self.video.readyState<2){self.state('No playable media after 15 seconds','bad');self.emit('watchdog',{url:raw,readyState:self.video.readyState,networkState:self.video.networkState});}
   },15000);
   function ready(){
     if(seq!==self.sequence)return;
     if(resume>0){try{self.video.currentTime=resume;}catch(e){}}
-    self.video.play().then(function(){self.state('Playing','good');}).catch(function(){self.state('Ready — press play','good');});
+    var p=self.video.play();
+    if(p&&p.then)p.then(function(){self.state('Playing','good');}).catch(function(){self.state('Ready — press play','good');});
   }
-  // Follow AniKoKo's native-HLS-first strategy; hls.js is the browser fallback.
-  if(this.video.canPlayType('application/vnd.apple.mpegurl')){
-    this.video.src=url;this.video.addEventListener('loadedmetadata',function onMeta(){self.video.removeEventListener('loadedmetadata',onMeta);ready();},{once:true});
-    this.emit('engine',{name:'Native HLS'});return;
-  }
+  // Prefer hls.js where available. Some Android browsers report native HLS capability
+  // but cannot actually decode a proxied M3U8, resulting in MEDIA_ERR_SRC_NOT_SUPPORTED (4).
   if(!this.Hls)this.Hls=window.Hls||null;
-  if(!this.Hls||!this.Hls.isSupported()){
-    this.state('HLS is not supported in this browser','bad');this.emit('unsupported',{});return;
+  if(this.Hls&&this.Hls.isSupported()){
+    var Hls=this.Hls;
+    var hls=new Hls({lowLatencyMode:false,enableWorker:true,maxBufferLength:30,backBufferLength:30});
+    this.instance=hls;
+    hls.on(Hls.Events.MEDIA_ATTACHED,function(){self.emit('media-attached',{});});
+    hls.on(Hls.Events.MANIFEST_LOADING,function(event,data){self.emit('manifest-loading',{url:data.url});});
+    hls.on(Hls.Events.MANIFEST_PARSED,function(event,data){
+      if(seq!==self.sequence)return;
+      self.onLevels((data.levels||[]).map(function(level,index){return {index:index,height:level.height||0,bitrate:level.bitrate||0};}));
+      self.emit('manifest-parsed',{levels:(data.levels||[]).length});
+      ready();
+    });
+    hls.on(Hls.Events.LEVEL_SWITCHED,function(event,data){
+      if(seq!==self.sequence)return;
+      var level=hls.levels[data.level];self.emit('level-switched',{index:data.level,height:level&&level.height||0});
+    });
+    hls.on(Hls.Events.ERROR,function(event,data){
+      if(seq!==self.sequence)return;
+      self.emit('hls-error',{type:data.type,details:data.details,fatal:!!data.fatal,response:data.response||null,url:data.url||null});
+      if(!data.fatal)return;
+      self.state('Recovering from '+(data.details||data.type),'bad');
+      if(data.type===Hls.ErrorTypes.NETWORK_ERROR){hls.startLoad();self.emit('recovery',{method:'network-restart'});}
+      else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();self.emit('recovery',{method:'media-recovery'});}
+      else{self.state('Fatal HLS error — inspect Event log','bad');self.emit('fatal',{type:data.type,details:data.details,response:data.response||null});}
+    });
+    hls.loadSource(url);hls.attachMedia(this.video);
+    this.emit('engine',{name:'hls.js '+(Hls.version||'')});
+    return;
   }
-  var Hls=this.Hls;
-  var hls=new Hls({lowLatencyMode:false,enableWorker:true,maxBufferLength:30,backBufferLength:30});
-  this.instance=hls;
-  hls.on(Hls.Events.MEDIA_ATTACHED,function(){self.emit('media-attached',{});});
-  hls.on(Hls.Events.MANIFEST_PARSED,function(event,data){
-    if(seq!==self.sequence)return;
-    self.onLevels((data.levels||[]).map(function(level,index){return {index:index,height:level.height||0,bitrate:level.bitrate||0};}));
-    self.emit('manifest-parsed',{levels:(data.levels||[]).length});
-    ready();
-  });
-  hls.on(Hls.Events.LEVEL_SWITCHED,function(event,data){
-    if(seq!==self.sequence)return;
-    var level=hls.levels[data.level];self.emit('level-switched',{index:data.level,height:level&&level.height||0});
-  });
-  hls.on(Hls.Events.ERROR,function(event,data){
-    if(seq!==self.sequence)return;
-    self.emit('hls-error',{type:data.type,details:data.details,fatal:!!data.fatal});
-    if(!data.fatal)return;
-    self.state('Recovering from '+(data.details||data.type),'bad');
-    if(data.type===Hls.ErrorTypes.NETWORK_ERROR){hls.startLoad();self.emit('recovery',{method:'network-restart'});}
-    else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();self.emit('recovery',{method:'media-recovery'});}
-    else{self.state('Fatal HLS error — try another source','bad');self.emit('fatal',{type:data.type,details:data.details});}
-  });
-  hls.loadSource(url);hls.attachMedia(this.video);
-  this.emit('engine',{name:'hls.js '+(Hls.version||'')});
+  // Native HLS is the fallback for Safari/iOS when hls.js/MSE is unavailable.
+  if(this.video.canPlayType('application/vnd.apple.mpegurl')){
+    this.video.src=url;
+    this.video.addEventListener('loadedmetadata',function onMeta(){self.video.removeEventListener('loadedmetadata',onMeta);ready();},{once:true});
+    this.emit('engine',{name:'Native HLS fallback'});
+    return;
+  }
+  this.state('HLS is not supported in this browser','bad');this.emit('unsupported',{hlsJsSupported:false,nativeHls:this.video.canPlayType('application/vnd.apple.mpegurl')});
 };
 YozoraHLSPlayer.prototype.setQuality=function(level){if(!this.instance)return;this.instance.currentLevel=Number(level);};
 YozoraHLSPlayer.prototype.recover=function(){
