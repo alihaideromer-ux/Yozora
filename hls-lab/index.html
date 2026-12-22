@@ -66,7 +66,7 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <div style="height:8px"></div>
 <label class="field" style="display:block;margin-bottom:6px">UPSTREAM REFERER (OPTIONAL)</label>
 <input id="referer" type="url" spellcheck="false" placeholder="https://source-site.example/" style="width:100%">
-<p class="note">Cloudflare proxy is preconfigured. Stream URLs are routed through the Worker, which rewrites child playlists and segment links. The Worker allowlist currently includes Mux, SampleFiles and the public Dodocast test host. Other providers must be explicitly added before testing.</p>
+<p class="note">Cloudflare proxy is preconfigured. Stream URLs are routed through the Worker, which rewrites child playlists and segment links. The Worker allowlist includes the Xanime provider and its approved media hosts, alongside the HLS test hosts.</p>
 <div style="height:13px"></div>
 <h2>Quick test sources</h2>
 <div class="presets"><button id="refererCheck" type="button">Test Referer forwarding</button>
@@ -123,11 +123,10 @@ async function loadWithProviders(primaryUrl){
 document.getElementById('resolveXanime').addEventListener('click',async function(){
  var id=document.getElementById('anilistId').value.trim(),ep=document.getElementById('episodeNumber').value.trim(),type=document.getElementById('audioType').value;
  var list=document.getElementById('xanimeSources'),button=this;
- if(!/^\\d+$/.test(id)||!/^\\d+$/.test(ep)){log('Xanime lookup needs an AniList ID and episode number.');return;}
+ if(!/^\d+$/.test(id)||!/^\d+$/.test(ep)){log('Xanime lookup needs an AniList ID and episode number.');return;}
  button.disabled=true;button.textContent='Resolving…';list.innerHTML='';
  try{
-  var endpoint=proxyInput.value.trim().replace(/\\/proxy\\/stream.*$/,'/provider/xanime');
-  if(endpoint===proxyInput.value.trim())endpoint= new URL('/provider/xanime',proxyInput.value.trim()).href;
+  var endpoint=new URL('/provider/xanime',proxyInput.value.trim()).href;
   var response=await fetch(endpoint+'?anilistId='+encodeURIComponent(id)+'&ep='+encodeURIComponent(ep)+'&type='+type);
   var data=await response.json();
   if(!response.ok)throw new Error(data.error||('Provider returned '+response.status));
