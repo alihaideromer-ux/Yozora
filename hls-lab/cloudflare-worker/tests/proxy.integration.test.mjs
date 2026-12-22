@@ -46,3 +46,13 @@ assert.ok(segmentPath.startsWith(proxyBase), "fMP4 media segment URI was not rew
 await fetchResource(segmentPath, "fMP4 media segment");
 
 // Live integration coverage runs against the deployed Cloudflare Worker.\nconsole.log("Proxy integration tests passed: AES-128 manifest and 16-byte key, fMP4 EXT-X-MAP and media segment.");
+// Verify that the proxy forwards a caller-supplied Referer header upstream.
+const refererValue = "https://yozora.example/hls-lab/";
+const refererUrl = proxied("https://httpbingo.org/headers") + "&referer=" + encodeURIComponent(refererValue);
+const refererResponse = await fetch(refererUrl);
+assert.equal(refererResponse.status, 200, "Referer echo endpoint returned HTTP " + refererResponse.status);
+const echoed = await refererResponse.json();
+const echoedReferer = echoed.headers?.Referer || echoed.headers?.referer || [];
+assert.ok((Array.isArray(echoedReferer) ? echoedReferer : [echoedReferer]).includes(refererValue), "Upstream did not receive the supplied Referer header");
+console.log("Referer forwarding test passed: upstream received the supplied Referer header.");
+
