@@ -9,7 +9,7 @@ function YozoraHLSPlayer(options){
   this.onState=options.onState||function(){};
   this.onLevels=options.onLevels||function(){};
   this.onTracks=options.onTracks||function(){};
-  this.instance=null;this.sequence=0;this.watchdog=null;this.url='';this.source=null;this.candidates=[];this.candidateIndex=0;
+  this.instance=null;this.sequence=0;this.watchdog=null;this.url='';this.source=null;this.candidates=[];this.candidateIndex=0;this.externalTrackElements=[];this.externalTrackEntries=[];
 }
 YozoraHLSPlayer.prototype.emit=function(type,detail){this.onEvent(type,detail||{});};
 YozoraHLSPlayer.prototype.state=function(value,kind){this.onState(value,kind||'');};
@@ -21,8 +21,29 @@ YozoraHLSPlayer.prototype.resolveUrl=function(source){
   return proxy+join+'url='+encodeURIComponent(url)+((source&&source.referer)?'&referer='+encodeURIComponent(source.referer):'');
 };
 YozoraHLSPlayer.prototype.stopWatchdog=function(){if(this.watchdog){clearTimeout(this.watchdog);this.watchdog=null;}};
+YozoraHLSPlayer.prototype.clearExternalTracks=function(){
+  this.externalTrackElements.forEach(function(element){try{element.remove();}catch(e){}});
+  this.externalTrackElements=[];this.externalTrackEntries=[];
+};
+YozoraHLSPlayer.prototype.prepareExternalTracks=function(source){
+  this.clearExternalTracks();
+  var self=this,items=source&&Array.isArray(source.subtitles)?source.subtitles:[];
+  items.slice(0,12).forEach(function(item,index){
+    var raw=typeof item==='string'?item:item&&item.url;
+    if(!raw||!/^https:\/\//i.test(raw))return;
+    var element=document.createElement('track');
+    element.kind='subtitles';element.label=String(item.lang||item.label||('External subtitle '+(index+1))).slice(0,60);
+    element.srclang=String(item.srclang||item.languageCode||'und').slice(0,20);
+    element.src=self.resolveUrl({url:raw,proxyBase:source.proxyBase,referer:source.referer});
+    element.default=false;element.track.mode='disabled';
+    element.addEventListener('error',function(){self.emit('external-subtitle-error',{label:element.label,url:raw});});
+    self.video.appendChild(element);self.externalTrackElements.push(element);
+    self.externalTrackEntries.push({key:'external:'+index,index:index,name:element.label,lang:element.srclang,element:element});
+  });
+};
 YozoraHLSPlayer.prototype.destroy=function(){
   this.stopWatchdog();
+  this.clearExternalTracks();
   if(this.instance){try{this.instance.destroy();}catch(e){}this.instance=null;}
   this.video.pause();this.video.removeAttribute('src');this.video.load();
 };
@@ -33,7 +54,7 @@ YozoraHLSPlayer.prototype.load=function(source,options){
   var self=this,seq=++this.sequence;
   var raw=typeof source==='string'?source:source.url;
   if(!raw||!/^https?:\/\//i.test(raw)){this.state('Invalid HTTP(S) stream URL','bad');return;}
-  this.destroy();this.source=source;this.url=raw;
+  this.destroy();this.source=source;this.url=raw;this.prepareExternalTracks(source);
   var url=this.resolveUrl(source),resume=Number(options.startTime)||0;
   this.state('Loading source');this.emit('source-loading',{url:raw,proxied:url!==raw,playbackUrl:url});
   this.watchdog=setTimeout(function(){
@@ -58,7 +79,8 @@ YozoraHLSPlayer.prototype.load=function(source,options){
     function publishTracks(reason){
       if(seq!==self.sequence)return;
       var audio=(hls.audioTracks||[]).map(function(t,i){return {index:i,name:t.name||t.lang||('Audio '+(i+1)),lang:t.lang||''};});
-      var subtitles=(hls.subtitleTracks||[]).map(function(t,i){return {index:i,name:t.name||t.lang||('Subtitle '+(i+1)),lang:t.lang||''};});
+      var subtitles=(hls.subtitleTracks||[]).map(function(t,i){return {key:'hls:'+i,index:i,name:t.name||t.lang||('Subtitle '+(i+1)),lang:t.lang||''};});
+      self.externalTrackEntries.forEach(function(t){subtitles.push({key:t.key,index:t.index,name:t.name,lang:t.lang,external:true});});
       self.onTracks({audio:audio,subtitles:subtitles});
       self.emit('tracks-updated',{reason:reason,audio:audio.length,subtitles:subtitles.length});
     }
@@ -115,6 +137,7 @@ YozoraHLSPlayer.prototype.load=function(source,options){
   }
   // Native HLS is the fallback for Safari/iOS when hls.js/MSE is unavailable.
   if(this.video.canPlayType('application/vnd.apple.mpegurl')){
+    this.onTracks({audio:[],subtitles:this.externalTrackEntries.map(function(t){return {key:t.key,index:t.index,name:t.name,lang:t.lang,external:true};})});
     this.video.src=url;
     this.video.addEventListener('loadedmetadata',function onMeta(){self.video.removeEventListener('loadedmetadata',onMeta);ready();},{once:true});
     this.emit('engine',{name:'Native HLS fallback'});
@@ -124,7 +147,12 @@ YozoraHLSPlayer.prototype.load=function(source,options){
 };
 YozoraHLSPlayer.prototype.setQuality=function(level){if(!this.instance)return;this.instance.currentLevel=Number(level);};
 YozoraHLSPlayer.prototype.setAudioTrack=function(index){if(this.instance)this.instance.audioTrack=Number(index);};
-YozoraHLSPlayer.prototype.setSubtitleTrack=function(index){if(this.instance)this.instance.subtitleTrack=Number(index);};
+YozoraHLSPlayer.prototype.setSubtitleTrack=function(value){
+  var key=String(value==null?'-1':value),self=this;
+  this.externalTrackElements.forEach(function(element){try{element.track.mode='disabled';}catch(e){}});
+  if(key.indexOf('external:')===0){if(this.instance)this.instance.subtitleTrack=-1;var index=Number(key.split(':')[1]);var entry=this.externalTrackEntries.find(function(t){return t.index===index;});if(entry&&entry.element.track)entry.element.track.mode='showing';return;}
+  if(this.instance)this.instance.subtitleTrack=key.indexOf('hls:')===0?Number(key.split(':')[1]):Number(key);
+};
 YozoraHLSPlayer.prototype.recover=function(){
   if(this.instance){this.instance.stopLoad();this.instance.startLoad();this.instance.recoverMediaError();this.emit('manual-recovery',{});}
   else if(this.source)this.load(this.source,{startTime:this.video.currentTime||0});
