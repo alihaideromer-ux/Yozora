@@ -50,9 +50,9 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <input id="anilistId" inputmode="numeric" placeholder="AniList anime ID">
 <input id="episodeNumber" inputmode="numeric" placeholder="Episode">
 <select id="audioType"><option value="sub">Sub</option><option value="dub">Dub</option></select>
-<button class="primary" id="resolveXanime" type="button">Find sources</button>
+<button class="primary" id="resolveXanime" type="button">Find sources</button><button id="testEpisode2" type="button">Test Episode 2 · Sub</button><button id="testDub" type="button">Test Episode 1 · Dub</button>
 </div>
-<div id="xanimeSources" class="presets" style="margin-top:10px"></div>
+<div id="xanimeSources" class="presets" style="margin-top:10px"></div><p class="note" id="providerSummary" aria-live="polite">No provider source resolved yet.</p>
 <p class="note">Uses Koma's active Xanime provider flow: AniList title matching → exact Xanime series → exact episode → sub/dub source selection.</p>
 <div style="height:16px;border-top:1px solid var(--line);margin-top:16px"></div>
 <h2>Stream source</h2>
@@ -105,7 +105,7 @@ var quality=document.getElementById('quality'),speed=document.getElementById('sp
 var audioTrack=document.getElementById('audioTrack'),subtitleTrack=document.getElementById('subtitleTrack');
 var proxyInput=document.getElementById('proxy'),refererInput=document.getElementById('referer'),fallbackInput=document.getElementById('fallbackSources');
 var statusText=document.getElementById('statusText'),dot=document.getElementById('dot'),logBox=document.getElementById('log');
-var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){if(type==='engine')document.getElementById('engine').textContent=data.name;log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});},onTracks:function(tracks){audioTrack.innerHTML='<option value="-1">Default</option>';subtitleTrack.innerHTML='<option value="-1">Off</option>';(tracks.audio||[]).forEach(function(t){var o=document.createElement('option');o.value=t.index;o.textContent=t.name+(t.lang?' ('+t.lang+')':'');audioTrack.appendChild(o);});(tracks.subtitles||[]).forEach(function(t){var o=document.createElement('option');o.value=t.key||('hls:'+t.index);o.textContent=(t.external?'External · ':'')+t.name+(t.lang&&t.lang!=='und'?' ('+t.lang+')':'');subtitleTrack.appendChild(o);});log('Tracks detected: '+(tracks.audio||[]).length+' audio, '+(tracks.subtitles||[]).length+' subtitles');}});
+var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){if(type==='engine')document.getElementById('engine').textContent=data.name;log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});log('HLS quality variants: '+(levels.map(function(x){return (x.height||'?')+'p';}).join(', ')||'none reported'));},onTracks:function(tracks){audioTrack.innerHTML='<option value="-1">Default</option>';subtitleTrack.innerHTML='<option value="-1">Off</option>';(tracks.audio||[]).forEach(function(t){var o=document.createElement('option');o.value=t.index;o.textContent=t.name+(t.lang?' ('+t.lang+')':'');audioTrack.appendChild(o);});(tracks.subtitles||[]).forEach(function(t){var o=document.createElement('option');o.value=t.key||('hls:'+t.index);o.textContent=(t.external?'External · ':'')+t.name+(t.lang&&t.lang!=='und'?' ('+t.lang+')':'');subtitleTrack.appendChild(o);});log('Tracks detected: '+(tracks.audio||[]).length+' audio, '+(tracks.subtitles||[]).length+' subtitles');}});
 function log(message){logBox.textContent+='\n['+new Date().toLocaleTimeString()+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
 function fmt(seconds){if(!isFinite(seconds))return '—';var s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
 async function loadWithProviders(primaryUrl){
@@ -139,17 +139,21 @@ document.getElementById('resolveXanime').addEventListener('click',async function
   var data=await response.json();
   if(!response.ok)throw new Error(data.error||('Provider returned '+response.status));
   log('Koma Xanime found '+data.sources.length+' '+type+' source(s).');
+  document.getElementById('providerSummary').textContent=data.sources.map(function(s,i){var host='unknown';try{host=new URL(s.url).host;}catch(e){}var subs=s.subtitles||[];return 'Source '+(i+1)+': '+host+' · '+subs.length+' separate subtitle track(s)'+(subs.length?' · '+subs.map(function(t){return t.lang||'unknown';}).join(', '):'');}).join(' | ');
   data.sources.forEach(function(source,index){
    var item=document.createElement('button');item.type='button';item.textContent='Xanime · Source '+(index+1)+(source.subtitles&&source.subtitles.length?' · '+source.subtitles.length+' subtitle(s)':'');
    item.addEventListener('click',function(){
     sourceInput.value=source.url;refererInput.value=source.referer||data.referer||'https://xanime.me/';
     player.loadCandidates([{url:source.url,referer:refererInput.value,proxyBase:proxyInput.value.trim(),provider:'Xanime',subtitles:source.subtitles||[]}]);
     log('Selected Koma Xanime source '+(index+1)+'.');
+    log('Source is '+(source.subtitles&&source.subtitles.length?'reported with separate subtitle files.':'reported without separate subtitle files; any visible subtitles may be hard-subbed.'));
    });list.appendChild(item);
   });
  }catch(error){log('XANIME RESOLUTION FAILED · '+error.message);statusText.textContent=error.message||'Xanime lookup failed';dot.className='dot bad';}
  finally{button.disabled=false;button.textContent='Find sources';}
 });
+document.getElementById('testEpisode2').addEventListener('click',function(){document.getElementById('episodeNumber').value='2';document.getElementById('audioType').value='sub';document.getElementById('resolveXanime').click();});
+document.getElementById('testDub').addEventListener('click',function(){document.getElementById('episodeNumber').value='1';document.getElementById('audioType').value='dub';document.getElementById('resolveXanime').click();});
 document.getElementById('load').addEventListener('click',function(){log('Load requested: '+sourceInput.value);loadWithProviders(sourceInput.value.trim());});
 document.getElementById('reload').addEventListener('click',function(){player.reload();});
 document.getElementById('recover').addEventListener('click',function(){player.recover();});
