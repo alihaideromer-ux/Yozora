@@ -71,10 +71,10 @@ async def proxy_stream(request: Request, url: str = Query(..., min_length=8), re
             if len(raw) > MAX_PLAYLIST_BYTES:
                 raise HTTPException(502, "Playlist exceeds configured size limit")
             body = rewrite_playlist(raw.decode("utf-8-sig", errors="replace"), str(upstream.url), base, referer)
-            return Response(body, media_type="application/vnd.apple.mpegurl", headers={"Access-Control-Allow-Origin":"*", "Cache-Control":"no-store"})
+            return Response(body, media_type="application/vnd.apple.mpegurl", headers={"Cache-Control":"no-store"})
         finally:
             await upstream.aclose(); await client.aclose()
-    headers = {"Access-Control-Allow-Origin":"*", "Accept-Ranges":"bytes", "Cache-Control":"no-store"}
+    headers = {"Accept-Ranges":"bytes", "Cache-Control":"no-store"}
     for key in ("content-length","content-range","accept-ranges"):
         if key in upstream.headers:
             headers[key.title()] = upstream.headers[key]
