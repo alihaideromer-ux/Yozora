@@ -101,7 +101,7 @@ video.addEventListener('durationchange',function(){document.getElementById('dura
 video.addEventListener('loadedmetadata',function(){document.getElementById('resolution').textContent=video.videoWidth+'×'+video.videoHeight;});
 video.addEventListener('progress',function(){var end=0;try{if(video.buffered.length)end=video.buffered.end(video.buffered.length-1)-video.currentTime;}catch(e){}document.getElementById('buffer').textContent=Math.max(0,end).toFixed(1)+'s';});
 window.addEventListener('beforeunload',function(){player.destroyAll();});
-log('AniKoKo-inspired playback engine ready: native HLS first, hls.js fallback, recovery and watchdog.');
+log('AniKoKo-inspired playback engine ready: hls.js first, native HLS fallback, recovery and watchdog.');
 })();
 </script>
 </body>
