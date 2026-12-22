@@ -82,7 +82,18 @@ YozoraHLSPlayer.prototype.load=function(source,options){
       self.emit('hls-error',{type:data.type,details:data.details,fatal:!!data.fatal,response:data.response||null,url:data.url||null});
       if(!data.fatal)return;
       self.state('Recovering from '+(data.details||data.type),'bad');
-      if(data.type===Hls.ErrorTypes.NETWORK_ERROR){hls.startLoad();self.emit('recovery',{method:'network-restart'});}
+      if(data.type===Hls.ErrorTypes.NETWORK_ERROR){
+        var response=data.response||{},failedUrl=data.url||response.url||'';
+        var code=Number(response.code)||0,host='';
+        try{host=new URL(failedUrl||url).host;}catch(e){}
+        var manifestFailure=/manifestLoadError|levelLoadError/.test(data.details||'');
+        if(manifestFailure&&(code>=400||code===0)){
+          var message='Manifest failed'+(code?' · HTTP '+code:'')+(host?' · '+host:'');
+          self.state(message,'bad');
+          self.emit('manifest-failed',{details:data.details,status:code,url:failedUrl||url,response:response});
+          if(!self.tryNextCandidate(data.details||'manifest-error'))self.state(message,'bad');
+        }else{hls.startLoad();self.emit('recovery',{method:'network-restart',details:data.details,status:code,url:failedUrl||url});}
+      }
       else if(data.type===Hls.ErrorTypes.MEDIA_ERROR){hls.recoverMediaError();self.emit('recovery',{method:'media-recovery'});}
       else{self.state('Fatal HLS error — trying next source','bad');self.emit('fatal',{type:data.type,details:data.details,response:data.response||null});if(!self.tryNextCandidate(data.details||data.type))self.state('All sources failed','bad');}
     });
