@@ -91,6 +91,18 @@ YozoraHLSPlayer.prototype.load=function(source,options){
           var message='Manifest failed'+(code?' · HTTP '+code:'')+(host?' · '+host:'');
           self.state(message,'bad');
           self.emit('manifest-failed',{details:data.details,status:code,url:failedUrl||url,response:response});
+          if(code===400){
+            var proxyRoot=(self.source&&self.source.proxyBase)||self.proxyBase||'';
+            try{
+              var inspectUrl=new URL('/proxy/inspect',new URL(proxyRoot).origin);
+              inspectUrl.searchParams.set('url',raw);
+              fetch(inspectUrl.toString()).then(function(r){return r.json();}).then(function(info){
+                if(seq!==self.sequence)return;
+                var diagnostic=info.valid?'Proxy accepts host · '+info.host:'Proxy rejected host · '+(info.host||'unknown')+' · '+(info.reason||'validation failed');
+                self.state(diagnostic,'bad');self.emit('proxy-inspection',info);
+              }).catch(function(error){if(seq===self.sequence)self.emit('proxy-inspection',{error:error.message});});
+            }catch(error){self.emit('proxy-inspection',{error:'Invalid proxy base URL'});}
+          }
           if(!self.tryNextCandidate(data.details||'manifest-error'))self.state(message,'bad');
         }else{hls.startLoad();self.emit('recovery',{method:'network-restart',details:data.details,status:code,url:failedUrl||url});}
       }
