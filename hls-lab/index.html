@@ -56,7 +56,7 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <p class="note">Cloudflare proxy is preconfigured. Stream URLs are routed through the Worker, which rewrites child playlists and segment links. The Worker allowlist currently includes Mux, SampleFiles and the public Dodocast test host. Other providers must be explicitly added before testing.</p>
 <div style="height:13px"></div>
 <h2>Quick test sources</h2>
-<div class="presets">
+<div class="presets"><button id="refererCheck" type="button">Test Referer forwarding</button>
 <button data-url="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">Mux test stream</button>
 <button data-url="https://test-streams.mux.dev/test_001/stream.m3u8">Mux test 001</button>
 <button data-url="https://samplefiles-cdn.com/streaming/hls/aes128/playlist.m3u8">AES-128 encrypted</button>
@@ -97,6 +97,7 @@ document.getElementById('load').addEventListener('click',function(){try{log('Loa
 document.getElementById('reload').addEventListener('click',function(){player.reload();});
 document.getElementById('recover').addEventListener('click',function(){player.recover();});
 document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){var selected=button.getAttribute('data-url');sourceInput.value=selected;statusText.textContent='Starting '+button.textContent+'…';dot.className='dot';log('Selected preset: '+selected);try{if(!window.YozoraHLSPlayer){throw new Error('Playback adapter did not load. Refresh the page.');}player.load({url:selected,proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()});}catch(error){statusText.textContent='Load failed';dot.className='dot bad';log('START ERROR: '+(error&&error.message||error));}});});
+document.getElementById('refererCheck').addEventListener('click',async function(){var ref=refererInput.value.trim()||'https://yozora.example/hls-lab/';var testUrl=proxyInput.value.trim()+'?url='+encodeURIComponent('https://httpbingo.org/headers')+'&referer='+encodeURIComponent(ref);log('Checking upstream Referer: '+ref);try{var response=await fetch(testUrl);var payload=await response.json();var received=payload.headers&&payload.headers.Referer||payload.headers&&payload.headers.referer||[];if(!Array.isArray(received))received=[received];var ok=received.indexOf(ref)!==-1;log('REFERER CHECK '+(ok?'PASSED':'FAILED')+' · upstream received: '+JSON.stringify(received));statusText.textContent=ok?'Referer forwarded':'Referer not confirmed';dot.className='dot '+(ok?'good':'bad');}catch(error){log('REFERER CHECK ERROR · '+(error&&error.message||error));statusText.textContent='Referer check failed';dot.className='dot bad';}});
 audioTrack.addEventListener('change',function(){player.setAudioTrack(audioTrack.value);log('Audio track '+audioTrack.value);});
 subtitleTrack.addEventListener('change',function(){player.setSubtitleTrack(subtitleTrack.value);log('Subtitle track '+subtitleTrack.value);});
 quality.addEventListener('change',function(){player.setQuality(quality.value);document.getElementById('level').textContent=quality.value==='-1'?'Auto':quality.options[quality.selectedIndex].text;});
