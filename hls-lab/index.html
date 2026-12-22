@@ -31,7 +31,7 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <main class="wrap">
 <header class="top"><div class="brand">YOZORA<span> / LAB</span></div><div class="tag">HLS PLAYBACK TEST · v1.1</div></header>
 <h1>HLS Playback Lab</h1>
-<p class="sub">An isolated test bench for direct HLS playback, source switching, quality selection and recovery. Nothing here changes the main Yozora player.</p>
+<p class="sub">An isolated test bench for HLS playback through the Yozora Cloudflare proxy, source switching, quality selection and recovery. Nothing here changes the main Yozora player.</p>
 <section class="player-shell">
 <video id="video" controls playsinline crossorigin="anonymous"></video>
 <div class="toolbar">
@@ -47,11 +47,11 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <div class="row"><input id="source" type="url" spellcheck="false" placeholder="Paste an .m3u8 URL"><button class="primary" id="load">Load stream</button></div>
 <div style="height:10px"></div>
 <label class="field" style="display:block;margin-bottom:6px">OPTIONAL PROXY ENDPOINT</label>
-<input id="proxy" type="url" spellcheck="false" placeholder="https://your-api.example.com/proxy/stream" style="width:100%">
+<input id="proxy" type="url" spellcheck="false" value="https://yozora-hls-proxy.alihaideromer.workers.dev/proxy/stream" placeholder="https://your-api.example.com/proxy/stream" style="width:100%">
 <div style="height:8px"></div>
 <label class="field" style="display:block;margin-bottom:6px">UPSTREAM REFERER (OPTIONAL)</label>
 <input id="referer" type="url" spellcheck="false" placeholder="https://source-site.example/" style="width:100%">
-<p class="note">Leave proxy blank for direct playback. With an AniKoKo-compatible backend, enter its /proxy/stream endpoint and optional source Referer. The backend must be deployed separately.</p>
+<p class="note">Cloudflare proxy is preconfigured. Stream URLs are routed through the Worker, which rewrites child playlists and segment links. The current Worker allowlist permits the Mux test host; other providers must be explicitly added before testing.</p>
 <div style="height:13px"></div>
 <h2>Quick test sources</h2>
 <div class="presets">
