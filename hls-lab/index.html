@@ -126,11 +126,14 @@ document.getElementById('resolveXanime').addEventListener('click',async function
  if(!/^\d+$/.test(id)||!/^\d+$/.test(ep)){log('Xanime lookup needs an AniList ID and episode number.');return;}
  button.disabled=true;button.textContent='Resolving…';list.innerHTML='';
  try{
-  var gqlQuery='query ($id: Int) { Media(id: $id, type: ANIME) { id idMal title { romaji english } } }';
-  var gqlResponse=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:gqlQuery,variables:{id:Number(id)}})});
-  var mediaPayload=await gqlResponse.json();
-  if(!gqlResponse.ok)throw new Error('AniList metadata lookup failed ('+gqlResponse.status+'): '+((mediaPayload.errors&&mediaPayload.errors[0]&&mediaPayload.errors[0].message)||'request rejected'));
-  var media=mediaPayload&&mediaPayload.data&&mediaPayload.data.Media;
+  var media=selectedAnime&&String(selectedAnime.id)===id?{id:selectedAnime.id,idMal:selectedAnime.malId,title:{romaji:selectedAnime.romaji||selectedAnime.title,english:selectedAnime.title}}:null;
+  if(!media){
+   var gqlQuery='query ($id: Int) { Media(id: $id, type: ANIME) { id idMal title { romaji english } } }';
+   var gqlResponse=await fetch('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify({query:gqlQuery,variables:{id:Number(id)}})});
+   var mediaPayload=await gqlResponse.json();
+   if(!gqlResponse.ok)throw new Error('AniList metadata lookup failed ('+gqlResponse.status+'): '+((mediaPayload.errors&&mediaPayload.errors[0]&&mediaPayload.errors[0].message)||'request rejected'));
+   media=mediaPayload&&mediaPayload.data&&mediaPayload.data.Media;
+  }
   var animeTitle=media&&(media.title.romaji||media.title.english);
   if(!animeTitle)throw new Error('AniList did not return a title for this ID.');
   var endpoint=new URL('/provider/xanime',proxyInput.value.trim()).href;
