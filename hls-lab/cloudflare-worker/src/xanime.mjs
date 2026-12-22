@@ -1,0 +1,75 @@
+const XANIME = "https://xanime.me";
+const ANILIST = "https://graphql.anilist.co";
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36";
+
+function unpackRecords(data) {
+  const pool = data?._objs;
+  if (!Array.isArray(pool) || pool.length > 80000) throw new Error("Invalid Xanime data");
+  function value(v) {
+    if (typeof v !== "string" || !/^[a-z0-9]{1,6}$/.test(v)) return v;
+    const i = parseInt(v, 36);
+    return i < pool.length ? pool[i] : v;
+  }
+  return pool.filter(n => n && typeof n === "object" && !Array.isArray(n)).map(n => {
+    const out = Object.create(null);
+    for (const [key, ref] of Object.entries(n)) out[key] = value(ref);
+    if (Array.isArray(out.track)) out.track = out.track.slice(0,12).map(value).map(t =>
+      t && typeof t === "object" ? { file:value(t.file||t.url||t.src), label:value(t.label||t.lang) } : t);
+    return out;
+  });
+}
+
+function subtitleTracks(items) {
+  if (!Array.isArray(items)) return [];
+  return items.slice(0,12).map(t => ({
+    url: typeof t === "string" ? t : t?.file || t?.url || t?.src,
+    lang: String(t?.label || t?.lang || t?.language || "Subtitles").replace(/[\x00-\x1f\x7f-\x9f]/g,"").slice(0,40)
+  })).filter(t => typeof t.url === "string" && /^https:\/\//i.test(t.url) && !/\.ass\b|thumbnail/i.test(t.url));
+}
+
+async function fetchJson(url, referer, signal) {
+  const response = await fetch(url, { headers: { "User-Agent":UA, "Accept":"application/json", "Referer":referer }, signal, redirect:"follow" });
+  if (!response.ok) throw Object.assign(new Error("Xanime request failed ("+response.status+")"), {status:response.status});
+  const data = await response.json();
+  return data;
+}
+
+export async function resolveXanime({anilistId, ep, type}, env) {
+  const id = Number(anilistId), episodeNumber = Number(ep);
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647 ||
+      !Number.isSafeInteger(episodeNumber) || episodeNumber < 1 || episodeNumber > 2147483647 ||
+      !["sub","dub"].includes(type)) throw new Error("Valid AniList ID, episode and sub/dub type are required.");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort("Provider lookup timed out"), 18000);
+  try {
+    const query = "query($id:Int){Media(id:$id,type:ANIME){id idMal title{romaji english}}}";
+    const gql = await fetch(ANILIST, {method:"POST",headers:{
+      "Content-Type":"application/json","Accept":"application/json","User-Agent":"Yozora (https://github.com/alihaideromer-ux/Yozora)",
+      "Referer":"https://anilist.co/","Origin":"https://anilist.co"
+    },body:JSON.stringify({query,variables:{id}}),signal:controller.signal});
+    if (!gql.ok) throw new Error("AniList lookup failed ("+gql.status+")");
+    const media = (await gql.json())?.data?.Media;
+    const title = media?.title?.romaji || media?.title?.english;
+    if (!title) throw new Error("AniList title not found.");
+    const referer = XANIME + "/";
+    const search = unpackRecords(await fetchJson(XANIME+"/search/q-data.json?word="+encodeURIComponent(title),referer,controller.signal));
+    const series = search.find(n => n.aniPath && (Number(n.al_id) === id ||
+      (!Number(n.al_id) && media.idMal && Number(n.ani_id_mal) === media.idMal)));
+    const path = series?.aniPath?.replace(/^\/watch\//,"/title/");
+    if (!/^\/title\/[\w-]+$/.test(path || "")) throw new Error("Xanime has no exact AniList series match.");
+    const episodes = unpackRecords(await fetchJson(XANIME+path+"/q-data.json",referer,controller.signal));
+    const episode = episodes.find(n => n.ep_id && Number(n.ep_index) === episodeNumber &&
+      (!n.ani_id || String(n.ani_id) === String(series.ani_id)));
+    if (!episode || !/^\d+$/.test(String(episode.ep_id))) throw new Error("Xanime episode match not found.");
+    const route = /^\/title\/\d+\/[\w-]+$/.test(episode.epPath || "") ? episode.epPath :
+      "/title/"+Number(series.ani_id)+"/"+episode.ep_id+"-episode-"+episodeNumber;
+    const rows = unpackRecords(await fetchJson(XANIME+route+"/q-data.json",referer,controller.signal));
+    const sources = rows.filter(n => String(n.ep_id) === String(episode.ep_id) &&
+      String(n.src_type).toLowerCase() === type && typeof n.souPath === "string" &&
+      /^https:\/\//i.test(n.souPath)).slice(0,8).map(n => ({
+        url:n.souPath, subtitles:subtitleTracks(n.track), provider:"Xanime", referer
+      }));
+    if (!sources.length) throw new Error("Xanime returned no "+type+" sources for this episode.");
+    return {provider:"Xanime",anilistId:id,episode:episodeNumber,type,sources,referer};
+  } finally { clearTimeout(timer); }
+}
