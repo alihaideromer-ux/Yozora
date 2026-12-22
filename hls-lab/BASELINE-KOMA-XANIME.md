@@ -26,3 +26,12 @@ Date: 2026-12-23
 - This confirms one real title/episode/sub source, not every episode or dub.
 - HLS audio/subtitle selectors are present; separate external subtitle-file playback has not yet been verified.
 - Production main is unchanged. Continue integration work on hls-cloudflare-worker-v1.
+
+## Expanded playback confirmations (user-tested)
+
+- Episode 1 / Sub: playback confirmed through `xanivsrc5.org`.
+- Episode 2 / Sub: playback confirmed; consecutive episode resolution works for this title.
+- Episode 1 / Dub: playback confirmed through `xanivsrc3.org`.
+- Cloudflare Worker `ALLOWED_HOSTS` includes both Xanime CDN hosts.
+
+These are browser playback confirmations reported by the user. They do not establish that every episode, title, source, or subtitle track works.
