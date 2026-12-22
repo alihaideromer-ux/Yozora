@@ -45,7 +45,13 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <div class="card">
 <h2>Stream source</h2>
 <div class="row"><input id="source" type="url" spellcheck="false" placeholder="Paste an .m3u8 URL"><button class="primary" id="load">Load stream</button></div>
-<p class="note">The browser must be allowed to fetch the playlist and segments. Referer-restricted or CORS-blocked sources need a separately hosted proxy.</p>
+<div style="height:10px"></div>
+<label class="field" style="display:block;margin-bottom:6px">OPTIONAL PROXY ENDPOINT</label>
+<input id="proxy" type="url" spellcheck="false" placeholder="https://your-api.example.com/proxy/stream" style="width:100%">
+<div style="height:8px"></div>
+<label class="field" style="display:block;margin-bottom:6px">UPSTREAM REFERER (OPTIONAL)</label>
+<input id="referer" type="url" spellcheck="false" placeholder="https://source-site.example/" style="width:100%">
+<p class="note">Leave proxy blank for direct playback. With an AniKoKo-compatible backend, enter its /proxy/stream endpoint and optional source Referer. The backend must be deployed separately.</p>
 <div style="height:13px"></div>
 <h2>Quick test sources</h2>
 <div class="presets">
@@ -75,15 +81,15 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 (function(){
 'use strict';
 var video=document.getElementById('video'),sourceInput=document.getElementById('source');
-var quality=document.getElementById('quality'),speed=document.getElementById('speed');
+var quality=document.getElementById('quality'),speed=document.getElementById('speed');\nvar proxyInput=document.getElementById('proxy'),refererInput=document.getElementById('referer');
 var statusText=document.getElementById('statusText'),dot=document.getElementById('dot'),logBox=document.getElementById('log');
-var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});}});
+var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){if(type==='engine')document.getElementById('engine').textContent=data.name;log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});}});
 function log(message){logBox.textContent+='\n['+new Date().toLocaleTimeString()+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
 function fmt(seconds){if(!isFinite(seconds))return '—';var s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
-document.getElementById('load').addEventListener('click',function(){player.load(sourceInput.value,{startTime:video.currentTime||0});});
+document.getElementById('load').addEventListener('click',function(){player.load({url:sourceInput.value,proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()},{startTime:video.currentTime||0});});
 document.getElementById('reload').addEventListener('click',function(){player.reload();});
 document.getElementById('recover').addEventListener('click',function(){player.recover();});
-document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){sourceInput.value=button.getAttribute('data-url');player.load(sourceInput.value);});});
+document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){sourceInput.value=button.getAttribute('data-url');player.load({url:sourceInput.value,proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()});});});
 quality.addEventListener('change',function(){player.setQuality(quality.value);document.getElementById('level').textContent=quality.value==='-1'?'Auto':quality.options[quality.selectedIndex].text;});
 speed.addEventListener('change',function(){video.playbackRate=Number(speed.value);log('Playback speed '+speed.value+'x');});
 video.addEventListener('playing',function(){statusText.textContent='Playing';dot.className='dot good';});
