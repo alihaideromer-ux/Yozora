@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: yozora-hls-proxy
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: CORS_ORIGINS
+        value: https://yozora-git-hls-proxy-backend-v1-personal-a8df.vercel.app
+      - key: PUBLIC_PROXY_BASE
+        sync: false
