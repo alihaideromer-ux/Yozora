@@ -1,4 +1,5 @@
 import { rewritePlaylist } from "./playlist.mjs";
+import { resolveXanime } from "./xanime.mjs";
 const APP = "Yozora HLS Proxy Worker";
 const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
@@ -70,6 +71,14 @@ async function handle(request, env) {
   const url = new URL(request.url);
   if (url.pathname === "/health") {
     return Response.json({ status: "ok", service: APP, version: "1.0.0" }, { headers: cors });
+  }
+  if (url.pathname === "/provider/xanime" && request.method === "GET") {
+    try {
+      const result = await resolveXanime({ anilistId:url.searchParams.get("anilistId"), ep:url.searchParams.get("ep"), type:url.searchParams.get("type") || "sub" }, env);
+      return Response.json(result, { headers:cors });
+    } catch (error) {
+      return Response.json({ error:error?.message || "Xanime provider lookup failed" }, { status:502, headers:cors });
+    }
   }
   if (url.pathname !== "/proxy/stream" || request.method !== "GET") {
     return Response.json({ error: "Not found" }, { status: 404, headers: cors });
