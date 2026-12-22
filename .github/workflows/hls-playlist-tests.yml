@@ -35,5 +35,9 @@ jobs:
 
       - name: Run playlist regression tests
         working-directory: hls-lab/cloudflare-worker
-        run: node tests/playlist.test.mjs
+        run: |
+          node tests/playlist.test.mjs
+          node tests/proxy.integration.test.mjs
+        env:
+          PROXY_BASE: https://yozora-hls-proxy.alihaideromer.workers.dev/proxy/stream
 # Trigger a branch-only regression run after workflow updates.
