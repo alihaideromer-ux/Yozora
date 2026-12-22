@@ -100,7 +100,7 @@ function log(message){logBox.textContent+='\n['+new Date().toLocaleTimeString()+
 function fmt(seconds){if(!isFinite(seconds))return '—';var s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
 async function loadWithProviders(primaryUrl){
  var urls=[primaryUrl].concat(fallbackInput.value.split(String.fromCharCode(10)).map(function(v){return v.trim();}).filter(Boolean)).filter(Boolean);
- if(urls.length===1){player.load({url:urls[0],proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()});return;}
+ if(urls.length===1){player.loadCandidates([{url:urls[0],proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()}]);return;}
  var manager=new ProviderManager(),sequence=0;
  urls.forEach(function(url){var id='manual-'+(++sequence);manager.register(id,{resolve:async function(){return {url:url,referer:refererInput.value.trim()};}},{priority:urls.length-sequence});});
  try{
