@@ -1,3 +1,4 @@
+import { rewritePlaylist } from "./playlist.mjs";
 const APP = "Yozora HLS Proxy Worker";
 const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
@@ -31,31 +32,12 @@ function validateUrl(raw, env) {
   if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") ||
       h === "0.0.0.0" || h === "::1" || h.startsWith("127.") ||
       h.startsWith("10.") || h.startsWith("192.168.") ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(h) || h === "169.254.169.254" ||
+      /^172\\.(1[6-9]|2\\d|3[01])\\./.test(h) || h === "169.254.169.254" ||
       h.startsWith("169.254.") || h === "[::1]" || h === "[::]") {
     throw new Error("Private or local upstream hosts are blocked");
   }
   if (!isAllowedHost(h, env)) throw new Error("Upstream host is not in ALLOWED_HOSTS");
   return u;
-}
-
-function proxiedUrl(base, absolute, referer) {
-  const out = new URL("/proxy/stream", base);
-  out.searchParams.set("url", absolute);
-  if (referer) out.searchParams.set("referer", referer);
-  return out.toString();
-}
-
-function rewritePlaylist(body, upstreamUrl, proxyBase, referer) {
-  return body.split(/\r?\n/).map(line => {
-    const s = line.trim();
-    if (!s) return line;
-    if (s.startsWith("#")) {
-      return line.replace(/URI="([^"]+)"/g, (_, uri) =>
-        'URI="' + proxiedUrl(proxyBase, new URL(uri, upstreamUrl).toString(), referer) + '"');
-    }
-    return proxiedUrl(proxyBase, new URL(s, upstreamUrl).toString(), referer);
-  }).join("\n") + "\n";
 }
 
 function isPlaylist(url, contentType) {
@@ -111,7 +93,7 @@ async function handle(request, env) {
     if (isPlaylist(upstream.url || upstreamUrl, contentType)) {
       const body = await upstream.arrayBuffer();
       if (body.byteLength > MAX_PLAYLIST_BYTES) return Response.json({ error: "Playlist exceeds size limit" }, { status: 502, headers });
-      const text = new TextDecoder("utf-8").decode(body).replace(/^\uFEFF/, "");
+      const text = new TextDecoder("utf-8").decode(body).replace(/^\\uFEFF/, "");
       const rewritten = rewritePlaylist(text, upstream.url || upstreamUrl, url.origin, referer);
       headers.set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
       return new Response(rewritten, { status: upstream.status, headers });
