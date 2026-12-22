@@ -81,7 +81,8 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 (function(){
 'use strict';
 var video=document.getElementById('video'),sourceInput=document.getElementById('source');
-var quality=document.getElementById('quality'),speed=document.getElementById('speed');\nvar proxyInput=document.getElementById('proxy'),refererInput=document.getElementById('referer');
+var quality=document.getElementById('quality'),speed=document.getElementById('speed');
+var proxyInput=document.getElementById('proxy'),refererInput=document.getElementById('referer');
 var statusText=document.getElementById('statusText'),dot=document.getElementById('dot'),logBox=document.getElementById('log');
 var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){if(type==='engine')document.getElementById('engine').textContent=data.name;log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});}});
 function log(message){logBox.textContent+='\n['+new Date().toLocaleTimeString()+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
