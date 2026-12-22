@@ -6,6 +6,8 @@ on:
       - hls-cloudflare-worker-v1
     paths:
       - "hls-lab/cloudflare-worker/src/**"
+      - "hls-lab/anikoko-adapter.js"
+      - "hls-lab/index.html"
       - "hls-lab/cloudflare-worker/tests/**"
       - "hls-lab/provider-manager.mjs"
       - "hls-lab/tests/**"
