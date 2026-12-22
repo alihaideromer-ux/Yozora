@@ -70,52 +70,31 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+<script src="./anikoko-adapter.js"></script>
 <script>
 (function(){
 'use strict';
 var video=document.getElementById('video'),sourceInput=document.getElementById('source');
 var quality=document.getElementById('quality'),speed=document.getElementById('speed');
-var statusText=document.getElementById('statusText'),dot=document.getElementById('dot');
-var logBox=document.getElementById('log'),hls=null,currentUrl='',engine='Not loaded',watchdog=null;
-var HlsLib=window.Hls;
-function log(message){var stamp=new Date().toLocaleTimeString();logBox.textContent+='\n['+stamp+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
-function status(message,type){statusText.textContent=message;dot.className='dot'+(type?' '+type:'');}
+var statusText=document.getElementById('statusText'),dot=document.getElementById('dot'),logBox=document.getElementById('log');
+var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});}});
+function log(message){logBox.textContent+='\n['+new Date().toLocaleTimeString()+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
 function fmt(seconds){if(!isFinite(seconds))return '—';var s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
-function setEngine(value){engine=value;document.getElementById('engine').textContent=value;}
-function resetQuality(){quality.innerHTML='<option value="-1">Auto</option>';document.getElementById('level').textContent='Auto';}
-function destroy(){if(watchdog){clearTimeout(watchdog);watchdog=null;}if(hls){hls.destroy();hls=null;}video.pause();video.removeAttribute('src');video.load();resetQuality();}
-function populateLevels(){resetQuality();if(!hls||!hls.levels)return;hls.levels.forEach(function(level,index){var opt=document.createElement('option');opt.value=String(index);opt.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(opt);});}
-function armWatchdog(){if(watchdog)clearTimeout(watchdog);watchdog=setTimeout(function(){if(video.readyState<2&&!video.error){status('No playback progress','bad');log('Watchdog: stream has not produced playable media after 15 seconds.');}},15000);}
-function load(url,restoreTime){
-url=(url||'').trim();if(!url){status('Enter a stream URL','bad');return;}
-if(!/^https?:\/\//i.test(url)){status('Only HTTP(S) URLs are supported','bad');return;}
-var resume=typeof restoreTime==='number'?restoreTime:0;
-destroy();currentUrl=url;sourceInput.value=url;status('Loading…');log('Loading '+url);armWatchdog();
-if(HlsLib&&HlsLib.isSupported()){
-setEngine('hls.js 1.5.15');hls=new HlsLib({enableWorker:true,lowLatencyMode:false,backBufferLength:30});
-hls.on(HlsLib.Events.MEDIA_ATTACHED,function(){log('Media attached; requesting manifest.');});
-hls.on(HlsLib.Events.MANIFEST_PARSED,function(event,data){populateLevels();status('Manifest parsed','good');log('Manifest parsed: '+data.levels.length+' quality level(s).');if(resume>0){var once=function(){video.currentTime=resume;video.removeEventListener('loadedmetadata',once);};video.addEventListener('loadedmetadata',once);}video.play().then(function(){status('Playing','good');}).catch(function(){status('Ready — press play','good');});});
-hls.on(HlsLib.Events.LEVEL_SWITCHED,function(event,data){var lv=hls.levels[data.level];document.getElementById('level').textContent=lv?(lv.height||'?')+'p':'Auto';});
-hls.on(HlsLib.Events.ERROR,function(event,data){log('HLS '+data.type+' / '+data.details+' / fatal='+data.fatal);if(!data.fatal)return;status('Playback error','bad');if(data.type===HlsLib.ErrorTypes.NETWORK_ERROR){log('Attempting network recovery.');hls.startLoad();}else if(data.type===HlsLib.ErrorTypes.MEDIA_ERROR){log('Attempting media recovery.');hls.recoverMediaError();}else{log('Fatal error: rebuilding the HLS instance may be required.');}});
-hls.loadSource(url);hls.attachMedia(video);
-}else if(video.canPlayType('application/vnd.apple.mpegurl')){
-setEngine('Native HLS');video.src=url;video.addEventListener('loadedmetadata',function onMeta(){video.removeEventListener('loadedmetadata',onMeta);if(resume>0)video.currentTime=resume;status('Native stream ready','good');video.play().catch(function(){status('Ready — press play','good');});});
-}else{setEngine('Unsupported');status('HLS not supported in this browser','bad');log('Neither hls.js nor native HLS is available.');}
-}
-document.getElementById('load').addEventListener('click',function(){load(sourceInput.value,video.currentTime||0);});
-document.getElementById('reload').addEventListener('click',function(){load(currentUrl,video.currentTime||0);});
-document.getElementById('recover').addEventListener('click',function(){if(hls){log('Manual recovery requested.');hls.stopLoad();hls.startLoad();hls.recoverMediaError();status('Recovery requested');}else if(currentUrl){load(currentUrl,video.currentTime||0);}else{status('No source loaded','bad');}});
-document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){load(button.getAttribute('data-url'),0);});});
-quality.addEventListener('change',function(){if(!hls)return;var value=Number(quality.value);hls.currentLevel=value;document.getElementById('level').textContent=value<0?'Auto':(hls.levels[value].height||'?')+'p';log('Quality set to '+(value<0?'Auto':quality.options[quality.selectedIndex].text));});
+document.getElementById('load').addEventListener('click',function(){player.load(sourceInput.value,{startTime:video.currentTime||0});});
+document.getElementById('reload').addEventListener('click',function(){player.reload();});
+document.getElementById('recover').addEventListener('click',function(){player.recover();});
+document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){sourceInput.value=button.getAttribute('data-url');player.load(sourceInput.value);});});
+quality.addEventListener('change',function(){player.setQuality(quality.value);document.getElementById('level').textContent=quality.value==='-1'?'Auto':quality.options[quality.selectedIndex].text;});
 speed.addEventListener('change',function(){video.playbackRate=Number(speed.value);log('Playback speed '+speed.value+'x');});
-video.addEventListener('playing',function(){if(watchdog){clearTimeout(watchdog);watchdog=null;}status('Playing','good');});
-video.addEventListener('waiting',function(){status('Buffering');});
-video.addEventListener('error',function(){if(video.error){status('Video error '+video.error.code,'bad');log('HTMLMediaElement error code '+video.error.code);}});
+video.addEventListener('playing',function(){statusText.textContent='Playing';dot.className='dot good';});
+video.addEventListener('waiting',function(){statusText.textContent='Buffering';});
+video.addEventListener('error',function(){if(video.error){statusText.textContent='Video error '+video.error.code;dot.className='dot bad';log('Media error code '+video.error.code);}});
 video.addEventListener('timeupdate',function(){document.getElementById('time').textContent=fmt(video.currentTime);});
 video.addEventListener('durationchange',function(){document.getElementById('duration').textContent=fmt(video.duration);});
 video.addEventListener('loadedmetadata',function(){document.getElementById('resolution').textContent=video.videoWidth+'×'+video.videoHeight;});
 video.addEventListener('progress',function(){var end=0;try{if(video.buffered.length)end=video.buffered.end(video.buffered.length-1)-video.currentTime;}catch(e){}document.getElementById('buffer').textContent=Math.max(0,end).toFixed(1)+'s';});
-window.addEventListener('beforeunload',destroy);
+window.addEventListener('beforeunload',function(){player.destroyAll();});
+log('AniKoKo-inspired playback engine ready: native HLS first, hls.js fallback, recovery and watchdog.');
 })();
 </script>
 </body>
