@@ -84,6 +84,30 @@ async function handle(request, env) {
       return Response.json({ host: "", allowed: false, valid: false, reason: "Invalid upstream URL" }, { status: 400, headers: cors });
     }
   }
+  if (url.pathname === "/provider/anilist-search" && request.method === "GET") {
+    const search = (url.searchParams.get("q") || "").trim().slice(0,100);
+    if (search.length < 2) return Response.json({results:[]},{headers:cors});
+    try {
+      const query = 'query ($search:String) { Page(perPage:12) { media(search:$search,type:ANIME,sort:SEARCH_MATCH) { id idMal title { romaji english native } coverImage { medium } format episodes seasonYear } } }';
+      const upstream = await fetch("https://graphql.anilist.co", {
+        method:"POST",
+        headers:{"Content-Type":"application/json","Accept":"application/json","User-Agent":"Yozora-HLS-Lab/1.0"},
+        body:JSON.stringify({query,variables:{search}})
+      });
+      const payload = await upstream.json();
+      if (!upstream.ok || payload.errors) throw new Error(payload.errors?.[0]?.message || ("AniList returned "+upstream.status));
+      const results = (payload.data?.Page?.media || []).map(m => ({
+        id:m.id, malId:m.idMal || null,
+        title:m.title?.english || m.title?.romaji || m.title?.native || "Untitled",
+        romaji:m.title?.romaji || "", native:m.title?.native || "",
+        cover:m.coverImage?.medium || "", format:m.format || "",
+        episodes:m.episodes || null, year:m.seasonYear || null
+      }));
+      return Response.json({results},{headers:cors});
+    } catch(error) {
+      return Response.json({error:error?.message || "AniList search failed"},{status:502,headers:cors});
+    }
+  }
   if (url.pathname === "/provider/xanime" && request.method === "GET") {
     try {
       const result = await resolveXanime({ anilistId:url.searchParams.get("anilistId"), malId:url.searchParams.get("malId"), title:url.searchParams.get("title"), ep:url.searchParams.get("ep"), type:url.searchParams.get("type") || "sub" }, env);
