@@ -36,6 +36,8 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <video id="video" controls playsinline crossorigin="anonymous"></video>
 <div class="toolbar">
 <label class="field">QUALITY <select id="quality"><option value="-1">Auto</option></select></label>
+<label class="field">AUDIO <select id="audioTrack"><option value="-1">Default</option></select></label>
+<label class="field">SUBTITLES <select id="subtitleTrack"><option value="-1">Off</option></select></label>
 <label class="field">SPEED <select id="speed"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label>
 <button id="reload">Reload source</button><button id="recover">Recover</button>
 <span class="status" id="status"><i class="dot" id="dot"></i><span id="statusText">Idle</span></span>
@@ -84,15 +86,18 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 'use strict';
 var video=document.getElementById('video'),sourceInput=document.getElementById('source');
 var quality=document.getElementById('quality'),speed=document.getElementById('speed');
+var audioTrack=document.getElementById('audioTrack'),subtitleTrack=document.getElementById('subtitleTrack');
 var proxyInput=document.getElementById('proxy'),refererInput=document.getElementById('referer');
 var statusText=document.getElementById('statusText'),dot=document.getElementById('dot'),logBox=document.getElementById('log');
-var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){if(type==='engine')document.getElementById('engine').textContent=data.name;log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});}});
+var player=new YozoraHLSPlayer({video:video,onEvent:function(type,data){if(type==='engine')document.getElementById('engine').textContent=data.name;log(type+(Object.keys(data).length?' · '+JSON.stringify(data):''));},onState:function(message,kind){statusText.textContent=message;dot.className='dot'+(kind?' '+kind:'');},onLevels:function(levels){quality.innerHTML='<option value="-1">Auto</option>';levels.forEach(function(level){var o=document.createElement('option');o.value=level.index;o.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(o);});},onTracks:function(tracks){audioTrack.innerHTML='<option value="-1">Default</option>';subtitleTrack.innerHTML='<option value="-1">Off</option>';(tracks.audio||[]).forEach(function(t){var o=document.createElement('option');o.value=t.index;o.textContent=t.name+(t.lang?' ('+t.lang+')':'');audioTrack.appendChild(o);});(tracks.subtitles||[]).forEach(function(t){var o=document.createElement('option');o.value=t.index;o.textContent=t.name+(t.lang?' ('+t.lang+')':'');subtitleTrack.appendChild(o);});log('Tracks detected: '+(tracks.audio||[]).length+' audio, '+(tracks.subtitles||[]).length+' subtitles');}});
 function log(message){logBox.textContent+='\n['+new Date().toLocaleTimeString()+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
 function fmt(seconds){if(!isFinite(seconds))return '—';var s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
 document.getElementById('load').addEventListener('click',function(){try{log('Load requested: '+sourceInput.value);player.load({url:sourceInput.value,proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()},{startTime:video.currentTime||0});}catch(error){statusText.textContent='Load failed';dot.className='dot bad';log('START ERROR: '+(error&&error.message||error));}});
 document.getElementById('reload').addEventListener('click',function(){player.reload();});
 document.getElementById('recover').addEventListener('click',function(){player.recover();});
 document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){var selected=button.getAttribute('data-url');sourceInput.value=selected;statusText.textContent='Starting '+button.textContent+'…';dot.className='dot';log('Selected preset: '+selected);try{if(!window.YozoraHLSPlayer){throw new Error('Playback adapter did not load. Refresh the page.');}player.load({url:selected,proxyBase:proxyInput.value.trim(),referer:refererInput.value.trim()});}catch(error){statusText.textContent='Load failed';dot.className='dot bad';log('START ERROR: '+(error&&error.message||error));}});});
+audioTrack.addEventListener('change',function(){player.setAudioTrack(audioTrack.value);log('Audio track '+audioTrack.value);});
+subtitleTrack.addEventListener('change',function(){player.setSubtitleTrack(subtitleTrack.value);log('Subtitle track '+subtitleTrack.value);});
 quality.addEventListener('change',function(){player.setQuality(quality.value);document.getElementById('level').textContent=quality.value==='-1'?'Auto':quality.options[quality.selectedIndex].text;});
 speed.addEventListener('change',function(){video.playbackRate=Number(speed.value);log('Playback speed '+speed.value+'x');});
 video.addEventListener('playing',function(){statusText.textContent='Playing';dot.className='dot good';});
