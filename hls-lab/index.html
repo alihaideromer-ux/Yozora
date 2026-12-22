@@ -139,7 +139,7 @@ document.getElementById('resolveXanime').addEventListener('click',async function
     log('Selected Koma Xanime source '+(index+1)+'.');
    });list.appendChild(item);
   });
- }catch(error){log('XANIME RESOLUTION FAILED · '+error.message);statusText.textContent='Xanime lookup failed';dot.className='dot bad';}
+ }catch(error){log('XANIME RESOLUTION FAILED · '+error.message);statusText.textContent=error.message||'Xanime lookup failed';dot.className='dot bad';}
  finally{button.disabled=false;button.textContent='Find sources';}
 });
 document.getElementById('load').addEventListener('click',function(){log('Load requested: '+sourceInput.value);loadWithProviders(sourceInput.value.trim());});
