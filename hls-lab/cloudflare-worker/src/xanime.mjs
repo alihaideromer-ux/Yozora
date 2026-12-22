@@ -28,7 +28,7 @@ function subtitleTracks(items) {
 }
 
 async function fetchJson(url, referer, signal) {
-  const response = await fetch(url, { headers: { "User-Agent":UA, "Accept":"application/json", "Referer":referer }, signal, redirect:"follow" });
+  const response = await fetch(url, { headers: { "User-Agent":UA, "Accept":"application/json", "Referer":referer, "Origin":new URL(referer).origin }, signal, redirect:"follow" });
   if (!response.ok) throw Object.assign(new Error("Xanime request failed ("+response.status+")"), {status:response.status});
   const data = await response.json();
   return data;
