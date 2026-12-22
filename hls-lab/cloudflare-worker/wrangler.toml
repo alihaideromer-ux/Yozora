@@ -1,0 +1,8 @@
+name = "yozora-hls-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-23"
+
+[vars]
+CORS_ORIGINS = "https://yozora-git-hls-proxy-backend-v1-personal-a8df.vercel.app"
+# Set ALLOWED_HOSTS in the Cloudflare dashboard as a comma-separated list of upstream domains.
+# Example: example-stream-host.com,cdn.example.net
