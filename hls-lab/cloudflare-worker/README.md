@@ -41,3 +41,13 @@ Set `CORS_ORIGINS` to the exact Yozora HLS Lab preview origin. Do not use `*` fo
 ## Relationship to the FastAPI reference
 
 The existing `hls-lab/backend-proxy` remains unchanged as the Python reference implementation. This Worker is a separate port for Cloudflare deployment.
+
+## Playlist rewrite tests
+
+The URL-rewriting logic is isolated in `src/playlist.mjs` and can be tested without deploying the Worker:
+
+```sh
+node tests/playlist.test.mjs
+```
+
+The test covers master-playlist variants, absolute and relative child URLs, preserved query strings, AES-128 key URIs, `EXT-X-MAP` initialization-map URIs, and media segment paths. It tests URL rewriting only; it does not verify upstream availability, decryption, or actual browser decoding.
