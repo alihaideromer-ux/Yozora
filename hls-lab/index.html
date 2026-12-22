@@ -51,12 +51,14 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 <div style="height:8px"></div>
 <label class="field" style="display:block;margin-bottom:6px">UPSTREAM REFERER (OPTIONAL)</label>
 <input id="referer" type="url" spellcheck="false" placeholder="https://source-site.example/" style="width:100%">
-<p class="note">Cloudflare proxy is preconfigured. Stream URLs are routed through the Worker, which rewrites child playlists and segment links. The current Worker allowlist permits the Mux test host; other providers must be explicitly added before testing.</p>
+<p class="note">Cloudflare proxy is preconfigured. Stream URLs are routed through the Worker, which rewrites child playlists and segment links. The Worker allowlist is restricted to Mux and the public SampleFiles test host. Other providers must be explicitly added before testing.</p>
 <div style="height:13px"></div>
 <h2>Quick test sources</h2>
 <div class="presets">
 <button data-url="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">Mux test stream</button>
 <button data-url="https://test-streams.mux.dev/test_001/stream.m3u8">Mux test 001</button>
+<button data-url="https://samplefiles-cdn.com/streaming/hls/aes128/playlist.m3u8">AES-128 encrypted</button>
+<button data-url="https://samplefiles-cdn.com/streaming/hls/fmp4/playlist.m3u8">fMP4 / CMAF</button>
 </div>
 </div>
 <div class="card">
