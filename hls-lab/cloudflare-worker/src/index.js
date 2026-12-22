@@ -32,7 +32,7 @@ function validateUrl(raw, env) {
   if (h === "localhost" || h.endsWith(".localhost") || h.endsWith(".local") ||
       h === "0.0.0.0" || h === "::1" || h.startsWith("127.") ||
       h.startsWith("10.") || h.startsWith("192.168.") ||
-      /^172\\.(1[6-9]|2\\d|3[01])\\./.test(h) || h === "169.254.169.254" ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(h) || h === "169.254.169.254" ||
       h.startsWith("169.254.") || h === "[::1]" || h === "[::]") {
     throw new Error("Private or local upstream hosts are blocked");
   }
@@ -93,7 +93,7 @@ async function handle(request, env) {
     if (isPlaylist(upstream.url || upstreamUrl, contentType)) {
       const body = await upstream.arrayBuffer();
       if (body.byteLength > MAX_PLAYLIST_BYTES) return Response.json({ error: "Playlist exceeds size limit" }, { status: 502, headers });
-      const text = new TextDecoder("utf-8").decode(body).replace(/^\\uFEFF/, "");
+      const text = new TextDecoder("utf-8").decode(body).replace(/^\uFEFF/, "");
       const rewritten = rewritePlaylist(text, upstream.url || upstreamUrl, url.origin, referer);
       headers.set("Content-Type", "application/vnd.apple.mpegurl; charset=utf-8");
       return new Response(rewritten, { status: upstream.status, headers });
