@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yozora HLS Lab v1</title>
+<style>
+:root{color-scheme:dark;--bg:#08090b;--panel:#111317;--line:#272a30;--muted:#9298a3;--text:#f3f4f6;--accent:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,Arial,sans-serif}
+.wrap{max-width:1120px;margin:auto;padding:28px 20px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.brand{font-size:18px;font-weight:800;letter-spacing:.14em}.brand span{color:#888}.tag{font-size:11px;color:#aeb3bc;border:1px solid var(--line);padding:5px 9px;border-radius:99px}
+h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.04em;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 22px}
+.player-shell{background:#000;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+video{display:block;width:100%;aspect-ratio:16/9;background:#000;max-height:68vh}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px;background:var(--panel);border-top:1px solid var(--line)}
+button,select,input{font:inherit;color:var(--text);background:#191c21;border:1px solid #343942;border-radius:8px;padding:9px 11px;min-height:38px}
+button{cursor:pointer}button:hover{background:#252a31}button.primary{background:#f1f2f4;color:#101114;border-color:#f1f2f4;font-weight:700}
+select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.card h2{font-size:14px;margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap}.row input{flex:1;min-width:180px}
+.presets{display:flex;gap:8px;flex-wrap:wrap}.presets button{font-size:12px}
+.status{display:inline-flex;align-items:center;gap:7px;color:#b8bec8;font-size:12px}.dot{width:7px;height:7px;border-radius:50%;background:#777}.dot.good{background:#76d69a}.dot.bad{background:#ed7777}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{padding:10px;background:#0b0d10;border:1px solid var(--line);border-radius:8px}.metric small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em}.metric strong{font-size:15px;display:block;margin-top:3px;overflow-wrap:anywhere}
+.log{height:210px;overflow:auto;background:#090a0c;border:1px solid var(--line);border-radius:8px;padding:10px;font:11px/1.6 ui-monospace,Consolas,monospace;color:#c2c7d0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{font-size:12px;color:var(--muted);margin:10px 0 0}.wide{grid-column:1/-1}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.wrap{padding:18px 12px 40px}.top{align-items:flex-start}.toolbar{gap:7px}.grow{min-width:100%}.metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="top"><div class="brand">YOZORA<span> / LAB</span></div><div class="tag">HLS PLAYBACK TEST · v1.0</div></header>
+<h1>HLS Playback Lab</h1>
+<p class="sub">An isolated test bench for direct HLS playback, source switching, quality selection and recovery. Nothing here changes the main Yozora player.</p>
+<section class="player-shell">
+<video id="video" controls playsinline crossorigin="anonymous"></video>
+<div class="toolbar">
+<label class="field">QUALITY <select id="quality"><option value="-1">Auto</option></select></label>
+<label class="field">SPEED <select id="speed"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label>
+<button id="reload">Reload source</button><button id="recover">Recover</button>
+<span class="status" id="status"><i class="dot" id="dot"></i><span id="statusText">Idle</span></span>
+</div>
+</section>
+<section class="grid">
+<div class="card">
+<h2>Stream source</h2>
+<div class="row"><input id="source" type="url" spellcheck="false" placeholder="Paste an .m3u8 URL"><button class="primary" id="load">Load stream</button></div>
+<p class="note">The browser must be allowed to fetch the playlist and segments. Referer-restricted or CORS-blocked sources need a separately hosted proxy.</p>
+<div style="height:13px"></div>
+<h2>Quick test sources</h2>
+<div class="presets">
+<button data-url="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">Mux test stream</button>
+<button data-url="https://test-streams.mux.dev/test_001/stream.m3u8">Mux test 001</button>
+</div>
+</div>
+<div class="card">
+<h2>Playback telemetry</h2>
+<div class="metrics">
+<div class="metric"><small>Current time</small><strong id="time">0:00</strong></div>
+<div class="metric"><small>Duration</small><strong id="duration">—</strong></div>
+<div class="metric"><small>Resolution</small><strong id="resolution">—</strong></div>
+<div class="metric"><small>Engine</small><strong id="engine">Not loaded</strong></div>
+<div class="metric"><small>Buffer ahead</small><strong id="buffer">0s</strong></div>
+<div class="metric"><small>Selected level</small><strong id="level">Auto</strong></div>
+</div>
+</div>
+<div class="card wide">
+<h2>Event log</h2><div class="log" id="log" aria-live="polite">Yozora HLS Lab ready. Choose a test source or paste an M3U8 URL.</div>
+</div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+<script>
+(function(){
+'use strict';
+var video=document.getElementById('video'),sourceInput=document.getElementById('source');
+var quality=document.getElementById('quality'),speed=document.getElementById('speed');
+var statusText=document.getElementById('statusText'),dot=document.getElementById('dot');
+var logBox=document.getElementById('log'),hls=null,currentUrl='',engine='Not loaded',watchdog=null;
+var HlsLib=window.Hls;
+function log(message){var stamp=new Date().toLocaleTimeString();logBox.textContent+='\n['+stamp+'] '+message;logBox.scrollTop=logBox.scrollHeight;}
+function status(message,type){statusText.textContent=message;dot.className='dot'+(type?' '+type:'');}
+function fmt(seconds){if(!isFinite(seconds))return '—';var s=Math.max(0,Math.floor(seconds));return Math.floor(s/60)+':'+('0'+s%60).slice(-2);}
+function setEngine(value){engine=value;document.getElementById('engine').textContent=value;}
+function resetQuality(){quality.innerHTML='<option value="-1">Auto</option>';document.getElementById('level').textContent='Auto';}
+function destroy(){if(watchdog){clearTimeout(watchdog);watchdog=null;}if(hls){hls.destroy();hls=null;}video.pause();video.removeAttribute('src');video.load();resetQuality();}
+function populateLevels(){resetQuality();if(!hls||!hls.levels)return;hls.levels.forEach(function(level,index){var opt=document.createElement('option');opt.value=String(index);opt.textContent=(level.height||'?')+'p'+(level.bitrate?' · '+Math.round(level.bitrate/1000)+' kbps':'');quality.appendChild(opt);});}
+function armWatchdog(){if(watchdog)clearTimeout(watchdog);watchdog=setTimeout(function(){if(video.readyState<2&&!video.error){status('No playback progress','bad');log('Watchdog: stream has not produced playable media after 15 seconds.');}},15000);}
+function load(url,restoreTime){
+url=(url||'').trim();if(!url){status('Enter a stream URL','bad');return;}
+if(!/^https?:\/\//i.test(url)){status('Only HTTP(S) URLs are supported','bad');return;}
+var resume=typeof restoreTime==='number'?restoreTime:0;
+destroy();currentUrl=url;sourceInput.value=url;status('Loading…');log('Loading '+url);armWatchdog();
+if(HlsLib&&HlsLib.isSupported()){
+setEngine('hls.js 1.5.15');hls=new HlsLib({enableWorker:true,lowLatencyMode:false,backBufferLength:30});
+hls.on(HlsLib.Events.MEDIA_ATTACHED,function(){log('Media attached; requesting manifest.');});
+hls.on(HlsLib.Events.MANIFEST_PARSED,function(event,data){populateLevels();status('Manifest parsed','good');log('Manifest parsed: '+data.levels.length+' quality level(s).');if(resume>0){var once=function(){video.currentTime=resume;video.removeEventListener('loadedmetadata',once);};video.addEventListener('loadedmetadata',once);}video.play().then(function(){status('Playing','good');}).catch(function(){status('Ready — press play','good');});});
+hls.on(HlsLib.Events.LEVEL_SWITCHED,function(event,data){var lv=hls.levels[data.level];document.getElementById('level').textContent=lv?(lv.height||'?')+'p':'Auto';});
+hls.on(HlsLib.Events.ERROR,function(event,data){log('HLS '+data.type+' / '+data.details+' / fatal='+data.fatal);if(!data.fatal)return;status('Playback error','bad');if(data.type===HlsLib.ErrorTypes.NETWORK_ERROR){log('Attempting network recovery.');hls.startLoad();}else if(data.type===HlsLib.ErrorTypes.MEDIA_ERROR){log('Attempting media recovery.');hls.recoverMediaError();}else{log('Fatal error: rebuilding the HLS instance may be required.');}});
+hls.loadSource(url);hls.attachMedia(video);
+}else if(video.canPlayType('application/vnd.apple.mpegurl')){
+setEngine('Native HLS');video.src=url;video.addEventListener('loadedmetadata',function onMeta(){video.removeEventListener('loadedmetadata',onMeta);if(resume>0)video.currentTime=resume;status('Native stream ready','good');video.play().catch(function(){status('Ready — press play','good');});});
+}else{setEngine('Unsupported');status('HLS not supported in this browser','bad');log('Neither hls.js nor native HLS is available.');}
+}
+document.getElementById('load').addEventListener('click',function(){load(sourceInput.value,0);});
+document.getElementById('reload').addEventListener('click',function(){load(currentUrl,video.currentTime||0);});
+document.getElementById('recover').addEventListener('click',function(){if(hls){log('Manual recovery requested.');hls.stopLoad();hls.startLoad();hls.recoverMediaError();status('Recovery requested');}else if(currentUrl){load(currentUrl,video.currentTime||0);}else{status('No source loaded','bad');}});
+document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){load(button.getAttribute('data-url'),0);});});
+quality.addEventListener('change',function(){if(!hls)return;var value=Number(quality.value);hls.currentLevel=value;document.getElementById('level').textContent=value<0?'Auto':(hls.levels[value].height||'?')+'p';log('Quality set to '+(value<0?'Auto':quality.options[quality.selectedIndex].text));});
+speed.addEventListener('change',function(){video.playbackRate=Number(speed.value);log('Playback speed '+speed.value+'x');});
+video.addEventListener('playing',function(){if(watchdog){clearTimeout(watchdog);watchdog=null;}status('Playing','good');});
+video.addEventListener('waiting',function(){status('Buffering');});
+video.addEventListener('error',function(){if(video.error){status('Video error '+video.error.code,'bad');log('HTMLMediaElement error code '+video.error.code);}});
+video.addEventListener('timeupdate',function(){document.getElementById('time').textContent=fmt(video.currentTime);});
+video.addEventListener('durationchange',function(){document.getElementById('duration').textContent=fmt(video.duration);});
+video.addEventListener('loadedmetadata',function(){document.getElementById('resolution').textContent=video.videoWidth+'×'+video.videoHeight;});
+video.addEventListener('progress',function(){var end=0;try{if(video.buffered.length)end=video.buffered.end(video.buffered.length-1)-video.currentTime;}catch(e){}document.getElementById('buffer').textContent=Math.max(0,end).toFixed(1)+'s';});
+window.addEventListener('beforeunload',destroy);
+})();
+</script>
+</body>
+</html>
