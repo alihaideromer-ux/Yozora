@@ -8,6 +8,7 @@ function YozoraHLSPlayer(options){
   this.onEvent=options.onEvent||function(){};
   this.onState=options.onState||function(){};
   this.onLevels=options.onLevels||function(){};
+  this.onTracks=options.onTracks||function(){};
   this.instance=null;this.sequence=0;this.watchdog=null;this.url='';this.source=null;
 }
 YozoraHLSPlayer.prototype.emit=function(type,detail){this.onEvent(type,detail||{});};
@@ -56,6 +57,7 @@ YozoraHLSPlayer.prototype.load=function(source,options){
       if(seq!==self.sequence)return;
       self.onLevels((data.levels||[]).map(function(level,index){return {index:index,height:level.height||0,bitrate:level.bitrate||0};}));
       self.emit('manifest-parsed',{levels:(data.levels||[]).length});
+      self.onTracks({audio:(hls.audioTracks||[]).map(function(t,i){return {index:i,name:t.name||t.lang||('Audio '+(i+1)),lang:t.lang||''};}),subtitles:(hls.subtitleTracks||[]).map(function(t,i){return {index:i,name:t.name||t.lang||('Subtitle '+(i+1)),lang:t.lang||''};})});
       ready();
     });
     hls.on(Hls.Events.LEVEL_SWITCHED,function(event,data){
@@ -85,6 +87,8 @@ YozoraHLSPlayer.prototype.load=function(source,options){
   this.state('HLS is not supported in this browser','bad');this.emit('unsupported',{hlsJsSupported:false,nativeHls:this.video.canPlayType('application/vnd.apple.mpegurl')});
 };
 YozoraHLSPlayer.prototype.setQuality=function(level){if(!this.instance)return;this.instance.currentLevel=Number(level);};
+YozoraHLSPlayer.prototype.setAudioTrack=function(index){if(this.instance)this.instance.audioTrack=Number(index);};
+YozoraHLSPlayer.prototype.setSubtitleTrack=function(index){if(this.instance)this.instance.subtitleTrack=Number(index);};
 YozoraHLSPlayer.prototype.recover=function(){
   if(this.instance){this.instance.stopLoad();this.instance.startLoad();this.instance.recoverMediaError();this.emit('manual-recovery',{});}
   else if(this.source)this.load(this.source,{startTime:this.video.currentTime||0});
