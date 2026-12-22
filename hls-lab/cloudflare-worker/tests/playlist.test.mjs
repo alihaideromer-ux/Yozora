@@ -43,4 +43,47 @@ assert.equal(upstream(rewrittenMedia[3].match(/URI="([^"]+)"/)[1]), "https://cdn
 assert.equal(upstream(rewrittenMedia[5]), "https://cdn.example.test/path/level/segments/00001.m4s?sig=xyz");
 assert.equal(rewrittenMedia[6], "#EXT-X-ENDLIST");
 
-console.log("Playlist rewrite tests passed: master variants, relative/absolute URLs, query strings, AES key URI, EXT-X-MAP URI, and segment paths.");
+
+const renditions = [
+  "#EXTM3U",
+  '#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="English",DEFAULT=YES,AUTOSELECT=YES,URI="audio/en/index.m3u8?lang=en"',
+  '#EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID="subs",NAME="English",DEFAULT=YES,AUTOSELECT=YES,URI="../subtitles/en/index.m3u8?track=1"',
+  '#EXT-X-STREAM-INF:BANDWIDTH=1800000,RESOLUTION=1280x720,AUDIO="audio",SUBTITLES="subs"',
+  "video/main.m3u8?quality=720"
+].join("\n");
+const rewrittenRenditions = rewritePlaylist(renditions, base, proxy, referer).trim().split("\n");
+assert.equal(
+  upstream(rewrittenRenditions[1].match(/URI="([^"]+)"/)[1]),
+  "https://cdn.example.test/anime/episode/audio/en/index.m3u8?lang=en"
+);
+assert.equal(
+  upstream(rewrittenRenditions[2].match(/URI="([^"]+)"/)[1]),
+  "https://cdn.example.test/anime/subtitles/en/index.m3u8?track=1"
+);
+assert.equal(
+  upstream(rewrittenRenditions[4]),
+  "https://cdn.example.test/anime/episode/video/main.m3u8?quality=720"
+);
+
+const nestedMedia = [
+  "#EXTM3U",
+  "#EXT-X-STREAM-INF:BANDWIDTH=900000",
+  "levels/low/playlist.m3u8",
+  "#EXT-X-STREAM-INF:BANDWIDTH=2400000",
+  "../high/playlist.m3u8?token=nested"
+].join("\n");
+const rewrittenNested = rewritePlaylist(
+  nestedMedia,
+  "https://cdn.example.test/catalog/title/master.m3u8",
+  proxy,
+  referer
+).trim().split("\n");
+assert.equal(
+  upstream(rewrittenNested[2]),
+  "https://cdn.example.test/catalog/title/levels/low/playlist.m3u8"
+);
+assert.equal(
+  upstream(rewrittenNested[4]),
+  "https://cdn.example.test/catalog/high/playlist.m3u8?token=nested"
+);
+\nconsole.log("Playlist rewrite tests passed: master variants, nested playlists, audio/subtitle renditions, relative/absolute URLs, query strings, AES key URI, EXT-X-MAP URI, and segment paths.");
