@@ -7,6 +7,8 @@ on:
     paths:
       - "hls-lab/cloudflare-worker/src/**"
       - "hls-lab/cloudflare-worker/tests/**"
+      - "hls-lab/provider-manager.mjs"
+      - "hls-lab/tests/**"
       - ".github/workflows/hls-playlist-tests.yml"
   pull_request:
     branches:
@@ -38,6 +40,8 @@ jobs:
         run: |
           node tests/playlist.test.mjs
           node tests/proxy.integration.test.mjs
+          cd ..
+          node tests/provider-manager.test.mjs
         env:
           PROXY_BASE: https://yozora-hls-proxy.alihaideromer.workers.dev/proxy/stream
 # Trigger a branch-only regression run after workflow updates.
