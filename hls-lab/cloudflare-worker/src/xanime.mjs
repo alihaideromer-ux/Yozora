@@ -34,7 +34,7 @@ async function fetchJson(url, referer, signal) {
   return data;
 }
 
-export async function resolveXanime({anilistId, ep, type}, env) {
+export async function resolveXanime({anilistId, malId, title, ep, type}, env) {
   const id = Number(anilistId), episodeNumber = Number(ep);
   if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647 ||
       !Number.isSafeInteger(episodeNumber) || episodeNumber < 1 || episodeNumber > 2147483647 ||
@@ -42,19 +42,13 @@ export async function resolveXanime({anilistId, ep, type}, env) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort("Provider lookup timed out"), 18000);
   try {
-    const query = "query($id:Int){Media(id:$id,type:ANIME){id idMal title{romaji english}}}";
-    const gql = await fetch(ANILIST, {method:"POST",headers:{
-      "Content-Type":"application/json","Accept":"application/json","User-Agent":"Yozora (https://github.com/alihaideromer-ux/Yozora)",
-      "Referer":"https://anilist.co/","Origin":"https://anilist.co"
-    },body:JSON.stringify({query,variables:{id}}),signal:controller.signal});
-    if (!gql.ok) throw new Error("AniList lookup failed ("+gql.status+")");
-    const media = (await gql.json())?.data?.Media;
-    const title = media?.title?.romaji || media?.title?.english;
-    if (!title) throw new Error("AniList title not found.");
+    const animeTitle = String(title || "").trim().slice(0,160);
+    const mal = Number(malId) || 0;
+    if (!animeTitle) throw new Error("AniList title is required for Xanime matching.");
     const referer = XANIME + "/";
     const search = unpackRecords(await fetchJson(XANIME+"/search/q-data.json?word="+encodeURIComponent(title),referer,controller.signal));
     const series = search.find(n => n.aniPath && (Number(n.al_id) === id ||
-      (!Number(n.al_id) && media.idMal && Number(n.ani_id_mal) === media.idMal)));
+      (!Number(n.al_id) && mal && Number(n.ani_id_mal) === mal)));
     const path = series?.aniPath?.replace(/^\/watch\//,"/title/");
     if (!/^\/title\/[\w-]+$/.test(path || "")) throw new Error("Xanime has no exact AniList series match.");
     const episodes = unpackRecords(await fetchJson(XANIME+path+"/q-data.json",referer,controller.signal));
