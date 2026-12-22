@@ -102,7 +102,7 @@ hls.loadSource(url);hls.attachMedia(video);
 setEngine('Native HLS');video.src=url;video.addEventListener('loadedmetadata',function onMeta(){video.removeEventListener('loadedmetadata',onMeta);if(resume>0)video.currentTime=resume;status('Native stream ready','good');video.play().catch(function(){status('Ready — press play','good');});});
 }else{setEngine('Unsupported');status('HLS not supported in this browser','bad');log('Neither hls.js nor native HLS is available.');}
 }
-document.getElementById('load').addEventListener('click',function(){load(sourceInput.value,0);});
+document.getElementById('load').addEventListener('click',function(){load(sourceInput.value,video.currentTime||0);});
 document.getElementById('reload').addEventListener('click',function(){load(currentUrl,video.currentTime||0);});
 document.getElementById('recover').addEventListener('click',function(){if(hls){log('Manual recovery requested.');hls.stopLoad();hls.startLoad();hls.recoverMediaError();status('Recovery requested');}else if(currentUrl){load(currentUrl,video.currentTime||0);}else{status('No source loaded','bad');}});
 document.querySelectorAll('[data-url]').forEach(function(button){button.addEventListener('click',function(){load(button.getAttribute('data-url'),0);});});
