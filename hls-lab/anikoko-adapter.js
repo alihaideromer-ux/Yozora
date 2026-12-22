@@ -14,9 +14,10 @@ YozoraHLSPlayer.prototype.emit=function(type,detail){this.onEvent(type,detail||{
 YozoraHLSPlayer.prototype.state=function(value,kind){this.onState(value,kind||'');};
 YozoraHLSPlayer.prototype.resolveUrl=function(source){
   var url=typeof source==='string'?source:source.url;
-  if(!this.proxyBase)return url;
-  var join=this.proxyBase.indexOf('?')===-1?'?':'&';
-  return this.proxyBase+join+'url='+encodeURIComponent(url)+((source&&source.referer)?'&referer='+encodeURIComponent(source.referer):'');
+  var proxy=(source&&source.proxyBase)||this.proxyBase;
+  if(!proxy)return url;
+  var join=proxy.indexOf('?')===-1?'?':'&';
+  return proxy+join+'url='+encodeURIComponent(url)+((source&&source.referer)?'&referer='+encodeURIComponent(source.referer):'');
 };
 YozoraHLSPlayer.prototype.stopWatchdog=function(){if(this.watchdog){clearTimeout(this.watchdog);this.watchdog=null;}};
 YozoraHLSPlayer.prototype.destroy=function(){
