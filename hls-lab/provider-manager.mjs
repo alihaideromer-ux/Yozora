@@ -39,6 +39,31 @@ export class ProviderManager {
     if (this.providers.has(providerName)) this.cooldowns.set(providerName, this.now() + duration);
   }
 
+
+  async resolveAll(params, options = {}) {
+    const animeId = Number(params.animeId), episode = Number(params.episode);
+    const type = params.type || "sub";
+    if (!Number.isSafeInteger(animeId) || animeId < 1 || !Number.isSafeInteger(episode) || episode < 1 || !["sub", "dub"].includes(type)) throw new TypeError("Invalid anime, episode or audio type.");
+    const sources = [], failures = [];
+    for (const provider of this.order({ animeId, episode, type }, options)) {
+      if (options.signal?.aborted) throw options.signal.reason || new Error("Resolution cancelled");
+      try {
+        const result = await provider.adapter.resolve({ animeId, episode, type }, options.signal);
+        const list = Array.isArray(result) ? result : result ? [result] : [];
+        const valid = list.map(source => this.validateSource(source, { animeId, episode, type, provider: provider.name }));
+        if (!valid.length) throw new Error("Provider returned no valid sources");
+        sources.push(...valid);
+      } catch (error) {
+        if (options.signal?.aborted) throw options.signal.reason || error;
+        failures.push({ provider: provider.name, message: String(error?.message || error).slice(0, 180) });
+        if (error?.status === 403 || error?.status === 429) this.markFailure(provider.name);
+      }
+    }
+    if (!sources.length) { const error = new Error("No provider returned a valid source."); error.failures = failures; throw error; }
+    this.rememberSuccess({ animeId, episode, type }, sources[0].provider);
+    return { sources, failures };
+  }
+
   async resolve(params, options = {}) {
     const animeId = Number(params.animeId), episode = Number(params.episode);
     const type = params.type || "sub";
