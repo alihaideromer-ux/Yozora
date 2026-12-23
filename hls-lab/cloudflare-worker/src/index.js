@@ -138,7 +138,7 @@ async function handle(request, env) {
   }
   if (url.pathname === "/provider/xanime" && request.method === "GET") {
     try {
-      const result = await resolveXanime({ anilistId:url.searchParams.get("anilistId"), malId:url.searchParams.get("malId"), title:url.searchParams.get("title"), ep:url.searchParams.get("ep"), type:url.searchParams.get("type") || "sub" }, env);
+      const result = await resolveXanime({ anilistId:url.searchParams.get("anilistId"), malId:url.searchParams.get("malId"), title:url.searchParams.get("title"), ep:url.searchParams.get("ep"), type:url.searchParams.get("type") || "sub", seriesPath:url.searchParams.get("seriesPath") }, env);
       return Response.json(result, { headers:cors });
     } catch (error) {
       return Response.json({ error:error?.message || "Xanime provider lookup failed" }, { status:502, headers:cors });
