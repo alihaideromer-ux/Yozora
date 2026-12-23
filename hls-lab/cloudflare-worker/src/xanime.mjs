@@ -49,12 +49,24 @@ export async function resolveXanime({anilistId, malId, title, ep, type, seriesPa
     const search = unpackRecords(await fetchJson(XANIME+"/search/q-data.json?word="+encodeURIComponent(title),referer,controller.signal));
     const requestedPath = String(seriesPath || "").trim().replace(/^https?:\/\/xanime\.me/i,"");
     const normalizedRequestedPath = requestedPath.replace(/^\/watch\//,"/title/");
-    const series = (normalizedRequestedPath ? search.find(n => n.aniPath &&
+    const matchedSeries = (normalizedRequestedPath ? search.find(n => n.aniPath &&
       n.aniPath.replace(/^\/watch\//,"/title/") === normalizedRequestedPath) : null) ||
       search.find(n => n.aniPath && (Number(n.al_id) === id ||
         (!Number(n.al_id) && mal && Number(n.ani_id_mal) === mal)));
-    const path = (series?.aniPath || normalizedRequestedPath).replace(/^\/watch\//,"/title/");
-    if (!/^\/title\/[\w-]+$/.test(path || "")) throw new Error("Xanime has no exact AniList series match.");
+    const path = String(matchedSeries?.aniPath || normalizedRequestedPath).replace(/^\/watch\//,"/title/");
+    if (!/^\/title\/\d+\/[\w-]+$/.test(path || "")) throw new Error("Xanime has no exact AniList series match.");
+    // A selected search result can provide a valid series path even when the
+    // resolver's title search does not return that record. Recover the Xanime
+    // numeric series ID from the path so episode matching never dereferences
+    // an absent search record.
+    const pathId = Number(path.match(/^\/title\/(\d+)\//)?.[1]);
+    const series = matchedSeries || { ani_id:pathId, aniPath:path };
+    if (!Number.isSafeInteger(Number(series.ani_id)) || Number(series.ani_id) < 1) {
+      series.ani_id = pathId;
+    }
+    if (!Number.isSafeInteger(Number(series.ani_id)) || Number(series.ani_id) < 1) {
+      throw new Error("Xanime series path did not contain a valid series ID.");
+    }
     const episodes = unpackRecords(await fetchJson(XANIME+path+"/q-data.json",referer,controller.signal));
     const episode = episodes.find(n => n.ep_id && Number(n.ep_index) === episodeNumber &&
       (!n.ani_id || String(n.ani_id) === String(series.ani_id)));
