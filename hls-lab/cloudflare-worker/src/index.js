@@ -1,5 +1,5 @@
 import { rewritePlaylist } from "./playlist.mjs";
-import { resolveXanime } from "./xanime.mjs";
+import { resolveXanime, unpackRecords } from "./xanime.mjs";
 const APP = "Yozora HLS Proxy Worker";
 const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
@@ -82,6 +82,28 @@ async function handle(request, env) {
       return Response.json({ host: parsed.hostname, allowed, valid: !reason, reason }, { headers: cors });
     } catch (_) {
       return Response.json({ host: "", allowed: false, valid: false, reason: "Invalid upstream URL" }, { status: 400, headers: cors });
+    }
+  }
+
+  if (url.pathname === "/provider/anime-search" && request.method === "GET") {
+    const search = (url.searchParams.get("q") || "").trim().slice(0,100);
+    if (search.length < 2) return Response.json({results:[]},{headers:cors});
+    try {
+      const upstream = await fetch("https://xanime.me/search/q-data.json?word="+encodeURIComponent(search), {
+        headers: {"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36","Accept":"application/json","Referer":"https://xanime.me/","Origin":"https://xanime.me"}
+      });
+      if (!upstream.ok) throw new Error("Xanime search returned "+upstream.status);
+      const records = unpackRecords(await upstream.json());
+      const needle = search.toLowerCase();
+      const results = records.map(item => {
+        const title = [item.aniTitle,item.title,item.name,item.aniName,item.english,item.romaji,item.ani_title,item.engTitle].find(v => typeof v === "string" && v.trim()) || "";
+        const id = Number(item.al_id || item.anilist_id || item.aniListId || 0);
+        const malId = Number(item.ani_id_mal || item.mal_id || item.malId || 0) || null;
+        return {id,malId,title:title.trim(),path:item.aniPath || ""};
+      }).filter(item => item.id > 0 && item.title && item.title.toLowerCase().includes(needle)).slice(0,12);
+      return Response.json({results},{headers:cors});
+    } catch(error) {
+      return Response.json({error:error?.message || "Anime search failed"},{status:502,headers:cors});
     }
   }
   if (url.pathname === "/provider/anilist-search" && request.method === "GET") {
