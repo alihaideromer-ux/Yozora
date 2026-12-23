@@ -96,7 +96,7 @@ async function searchTitles(query,auto){var seq=++lookupSeq;status('Searching Xa
   $('results').querySelectorAll('[data-result]').forEach(function(b){b.addEventListener('click',function(){choose(items[Number(b.dataset.result)]);});});
   var best=exactMatch(items);if(auto&&best){choose(best);return;}
   status(items.length+' title match(es) found. Choose the correct series.','good');log('Xanime search returned '+items.length+' title matches.');
- }catch(e){if(seq===lookupSeq)status(e.message,'bad');log('Search error: '+e.message);}}
+ }catch(e){if(seq===lookupSeq){try{await resolveAnimeParadise(seq,e.message);return;}catch(fallbackError){status('Xanime search failed · AnimeParadise: '+fallbackError.message,'bad');log('Search error: '+e.message);log('AnimeParadise fallback error: '+fallbackError.message);}}}}
 function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function choose(item){selected=item;$('sub').disabled=false;$('dub').disabled=false;$('search').value=item.title;$('matchNote').textContent='Selected '+item.title+' · AniList '+item.id+' · '+item.path;status('Matched '+item.title+'. Resolving '+mode.toUpperCase()+' episode '+episode+'…','good');resolve();}
 async function resolve(){if(!selected){status('Choose a title match first.','bad');return;}var seq=++lookupSeq;status('Resolving '+mode.toUpperCase()+' · episode '+episode+'…');$('sources').innerHTML='';
