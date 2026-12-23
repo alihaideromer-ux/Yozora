@@ -45,10 +45,10 @@ select{max-width:100%}.grow{flex:1;min-width:220px}.grow input{width:100%}.field
 </section>
 <section class="grid">
 <div class="card">
-<h2>AniList anime search</h2>
-<div class="row"><input id="animeSearch" type="search" placeholder="Search anime title — e.g. Frieren, Naruto, Dorohedoro"><button class="primary" id="searchAnime" type="button">Search AniList</button></div>
+<h2>Anime search · Xanime index</h2>
+<div class="row"><input id="animeSearch" type="search" placeholder="Search anime title — e.g. Frieren, Naruto, Dorohedoro"><button class="primary" id="searchAnime" type="button">Search titles</button></div>
 <div id="animeResults" class="presets" style="margin-top:10px"></div>
-<p class="note" id="selectedAnimeLabel" aria-live="polite">Search and select an anime to fill its AniList ID.</p>
+<p class="note" id="selectedAnimeLabel" aria-live="polite">Search and select a title from the Xanime index to fill its AniList ID and MAL ID.</p>
 <div style="height:16px;border-top:1px solid var(--line);margin-top:16px"></div>
 <h2>Koma provider · Xanime</h2>
 <div class="row">
@@ -117,7 +117,7 @@ document.getElementById('searchAnime').addEventListener('click',async function()
  if(query.length<2){log('Enter at least two characters to search AniList.');return;}
  button.disabled=true;button.textContent='Searching…';results.innerHTML='';
  try{
-  var endpoint=new URL('/provider/anilist-search',proxyInput.value.trim());endpoint.searchParams.set('q',query);
+  var endpoint=new URL('/provider/anime-search',proxyInput.value.trim());endpoint.searchParams.set('q',query);
   var response=await fetch(endpoint.toString()),payload=await response.json();
   if(!response.ok)throw new Error(payload.error||('AniList search returned '+response.status));
   if(!payload.results||!payload.results.length){results.textContent='No anime found.';return;}
@@ -125,7 +125,7 @@ document.getElementById('searchAnime').addEventListener('click',async function()
    var item=document.createElement('button');item.type='button';item.textContent=anime.title+(anime.year?' · '+anime.year:'')+' · ID '+anime.id+(anime.episodes?' · '+anime.episodes+' eps':'');
    item.addEventListener('click',function(){selectedAnime=anime;document.getElementById('anilistId').value=String(anime.id);document.getElementById('selectedAnimeLabel').textContent='Selected: '+anime.title+' · AniList ID '+anime.id+(anime.malId?' · MAL ID '+anime.malId:'');log('Selected AniList anime: '+anime.title+' (ID '+anime.id+').');Array.from(results.querySelectorAll('button')).forEach(function(b){b.classList.remove('active');});item.classList.add('active');});
    results.appendChild(item);
-  });log('AniList returned '+payload.results.length+' matching anime.');
+  });log('Anime index returned '+payload.results.length+' matching anime.');
  }catch(error){log('ANILIST SEARCH FAILED · '+error.message);document.getElementById('selectedAnimeLabel').textContent='Search failed: '+error.message;}
  finally{button.disabled=false;button.textContent='Search AniList';}
 });
