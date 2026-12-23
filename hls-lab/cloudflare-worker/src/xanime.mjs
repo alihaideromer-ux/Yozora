@@ -50,22 +50,22 @@ export async function resolveXanime({anilistId, malId, title, ep, type, seriesPa
     const requestedPath = String(seriesPath || "").trim().replace(/^https?:\/\/xanime\.me/i,"");
     const normalizedRequestedPath = requestedPath.replace(/^\/watch\//,"/title/");
     const matchedSeries = (normalizedRequestedPath ? search.find(n => n.aniPath &&
-      n.aniPath.replace(/^\\/watch\\//,"/title/") === normalizedRequestedPath) : null) ||
+      n.aniPath.replace(/^\/watch\//,"/title/") === normalizedRequestedPath) : null) ||
       search.find(n => n.aniPath && (Number(n.al_id) === id ||
         (!Number(n.al_id) && mal && Number(n.ani_id_mal) === mal)));
-    const path = String(matchedSeries?.aniPath || normalizedRequestedPath).replace(/^\\/watch\\//,"/title/");
+    const path = String(matchedSeries?.aniPath || normalizedRequestedPath).replace(/^\/watch\//,"/title/");
     // Xanime index paths are not guaranteed to contain the numeric series ID.
     // Accept its slug path, then recover the provider ID from the episode data.
-    if (!/^\\/title\\/[\\w-]+$/.test(path || "")) throw new Error("Xanime has no exact AniList series match.");
-    const pathId = Number(path.match(/^\\/title\\/(\\d+)\\//)?.[1]) || 0;
+    if (!/^\/title\/[\w-]+$/.test(path || "")) throw new Error("Xanime has no exact AniList series match.");
+    const pathId = Number(path.match(/^\/title\/(\d+)\//)?.[1]) || 0;
     const episodes = unpackRecords(await fetchJson(XANIME+path+"/q-data.json",referer,controller.signal));
     const seriesId = Number(matchedSeries?.ani_id || pathId ||
       episodes.find(n => n.ani_id && Number(n.ani_id) > 0)?.ani_id || 0);
     const episode = episodes.find(n => n.ep_id && Number(n.ep_index) === episodeNumber &&
       (!n.ani_id || !seriesId || String(n.ani_id) === String(seriesId)));
-    if (!episode || !/^\\d+$/.test(String(episode.ep_id))) throw new Error("Xanime episode match not found.");
-    const episodePath = String(episode.epPath || "").replace(/^\\/watch\\//,"/title/");
-    const route = /^\\/title\\/[\\w-]+$/.test(episodePath) ? episodePath :
+    if (!episode || !/^\d+$/.test(String(episode.ep_id))) throw new Error("Xanime episode match not found.");
+    const episodePath = String(episode.epPath || "").replace(/^\/watch\//,"/title/");
+    const route = /^\/title\/[\w-]+$/.test(episodePath) ? episodePath :
       (seriesId ? "/title/"+seriesId+"/"+episode.ep_id+"-episode-"+episodeNumber : "");
     if (!route) throw new Error("Xanime episode record did not provide a resolvable episode path.");
     const rows = unpackRecords(await fetchJson(XANIME+route+"/q-data.json",referer,controller.signal));
