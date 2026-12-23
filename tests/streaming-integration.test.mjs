@@ -17,7 +17,9 @@ function checkInlineScripts(html, label) {
 test("Yozora catalogue exposes an episode playback entry point", () => {
   assert.match(index, /data-play-episode=/);
   assert.match(index, /watch\.html\?/);
-  assert.match(index, /const VERSION="v89"/);
+  assert.match(index, /const VERSION="v90"/);
+  assert.match(index, /Continue watching/);
+  assert.match(index, /yozora_continue_watching_v1/);
 });
 
 test("watch page resolves Xanime sources through the deployed Worker", () => {
@@ -28,6 +30,9 @@ test("watch page resolves Xanime sources through the deployed Worker", () => {
   assert.match(watch, /Find Sub/);
   assert.match(watch, /Find Dub/);
   assert.match(watch, /setSubtitleTrack/);
+  assert.match(watch, /resumeAt/);
+  assert.match(watch, /timeupdate/);
+  assert.match(watch, /pagehide/);
 });
 
 test("catalogue and watch page inline JavaScript parse", () => {
