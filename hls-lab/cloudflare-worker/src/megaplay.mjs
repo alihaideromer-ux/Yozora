@@ -5,7 +5,7 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/
 // These values mirror the player implementation; the old plaintext response is
 // still accepted so the resolver survives either response format.
 const MP_KEY = new Uint8Array([
-  105,63,76,77,84,97,120,48,81,54,44,58,125,53,48,85,
+  105,63,76,77,84,65,120,48,81,54,44,58,125,53,48,85,
   0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 ]);
 const MP_IV = new TextEncoder().encode("W0;27ToaUpl_P%'c");
