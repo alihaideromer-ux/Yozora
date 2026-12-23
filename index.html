@@ -568,7 +568,7 @@ function leave(ms,whole){
   return Promise.all(all).catch(()=>{});
 }
 async function open(card){
-  if(busy)return;busy=true;stack.length=0;
+  if(busy)return;busy=true;try{stack.length=0;
   const it=byId[card.dataset.i],grad=g(it.c,it.p);curIt=it;record([it]);
   active=card.querySelector(".poster");
   const from=rect(active),idx=card.dataset.i;
@@ -605,17 +605,19 @@ async function open(card){
   const anims=await fp;
   det.style.opacity=1;home.style.opacity=.15;anims.forEach(a=>a.cancel());dp.style.visibility="visible";
   // The content entrance has already begun during the poster flight; keep the poster animation independent.
-  isOpen=true;busy=false;
+  isOpen=true;
+  }catch(error){console.error("Shared transition open failed",error);if(active)active.style.visibility="visible";dp.style.visibility="visible";if(!isOpen){det.style.visibility="hidden";det.style.pointerEvents="none";det.style.opacity=0;home.style.opacity=1;}resetEnter()}finally{busy=false}
 }
 async function close(){
-  if(busy)return;busy=true;
+  if(busy)return;busy=true;try{
   if(!active||!active.isConnected)active=home.querySelector(`.card[data-i="${curIt.id}"] .poster`);
   if(!active){await det.animate([{opacity:1},{opacity:0}],{duration:250}).finished;home.style.opacity=1;det.style.pointerEvents="none";det.style.opacity=0;isOpen=false;busy=false;resetEnter();return}
   const from=rect(dp),to=rect(active),grad=dp.style.getPropertyValue("--g");
   dp.style.visibility="hidden";
   const anims=await fly(from,to,grad,340,o=>{leave(o.duration*.65,true);return[det.animate([{opacity:1},{opacity:1,offset:.4},{opacity:0,offset:.9},{opacity:0}],o),home.animate([{opacity:.15},{opacity:1}],o)]});
   home.style.opacity=1;active.style.visibility="visible";
-  det.style.pointerEvents="none";det.style.opacity=0;isOpen=false;busy=false;anims.forEach(a=>a.cancel());resetEnter();
+  det.style.pointerEvents="none";det.style.opacity=0;isOpen=false;anims.forEach(a=>a.cancel());resetEnter();
+  }catch(error){console.error("Shared transition close failed",error);home.style.opacity=1;det.style.pointerEvents="none";det.style.opacity=0;if(active)active.style.visibility="visible";dp.style.visibility="visible";isOpen=false;resetEnter()}finally{busy=false}
 }
 document.addEventListener("click",e=>{const c=e.target.closest(".card");if(c&&!c.classList.contains("sk")&&!isOpen)open(c)});
 $("#back").addEventListener("click",()=>navBack());
