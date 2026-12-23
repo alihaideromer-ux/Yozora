@@ -96,11 +96,17 @@ async function handle(request, env) {
       const records = unpackRecords(await upstream.json());
       const needle = search.toLowerCase();
       const results = records.map(item => {
-        const title = [item.aniTitle,item.title,item.name,item.aniName,item.english,item.romaji,item.ani_title,item.engTitle].find(v => typeof v === "string" && v.trim()) || "";
-        const id = Number(item.al_id || item.anilist_id || item.aniListId || 0);
+        const path = typeof item.aniPath === "string" ? item.aniPath : "";
+        const rawTitle = [item.aniTitle,item.ani_title,item.engTitle,item.english,item.romaji,item.title,item.name,item.aniName,item.name_en,item.title_en].find(v => typeof v === "string" && v.trim()) || "";
+        const slug = path.split("/").filter(Boolean).pop() || "";
+        const pathTitle = slug.replace(/-\d+$/, "").replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase()).trim();
+        const title = rawTitle.trim() || pathTitle;
+        const id = Number(item.al_id || item.anilist_id || item.aniListId || item.anilistId || 0);
         const malId = Number(item.ani_id_mal || item.mal_id || item.malId || 0) || null;
-        return {id,malId,title:title.trim(),path:item.aniPath || ""};
-      }).filter(item => item.id > 0 && item.title && item.title.toLowerCase().includes(needle)).slice(0,12);
+        return {id,malId,title,path};
+      }).filter(item => item.id > 0 && item.path && item.title &&
+        (item.title.toLowerCase().includes(needle) || item.path.toLowerCase().includes(needle.replace(/\s+/g,"-"))))
+        .slice(0,12);
       return Response.json({results},{headers:cors});
     } catch(error) {
       return Response.json({error:error?.message || "Anime search failed"},{status:502,headers:cors});
