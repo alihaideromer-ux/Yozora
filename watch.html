@@ -31,8 +31,7 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 .note{font-size:11px;line-height:1.5;color:var(--mut);margin:8px 0 0}
 @media(min-width:700px){main{padding-top:24px}.screen{max-height:520px}}
 </style>
-<script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
-<script defer src="streaming/yozora-hls-player.js"></script>
+
 </head>
 <body>
 <main>
@@ -60,8 +59,8 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 <div class="log" id="log"></div>
 </main>
 <script>
-document.addEventListener('DOMContentLoaded',function(){
-(function(){
+document.addEventListener('DOMContentLoaded',async function(){
+(async function(){
 'use strict';
 window.addEventListener('error',function(event){
   var message='Player startup error · '+(event.message||'script failed to load');
@@ -78,6 +77,9 @@ window.addEventListener('unhandledrejection',function(event){
   var logNode=document.getElementById('log');
   if(logNode)logNode.textContent=message+'\\n'+logNode.textContent;
 });
+async function loadDependency(src,label){return new Promise(function(resolve,reject){var script=document.createElement('script'),done=false,timer=setTimeout(function(){if(done)return;done=true;script.remove();reject(new Error(label+' timed out after 10 seconds'));},10000);script.src=src;script.async=true;script.onload=function(){if(done)return;done=true;clearTimeout(timer);resolve(true);};script.onerror=function(){if(done)return;done=true;clearTimeout(timer);reject(new Error(label+' failed to load'));};document.head.appendChild(script);});}
+try{await loadDependency('https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js','hls.js');log('hls.js loaded.');}catch(error){log('hls.js unavailable · native HLS fallback will be used · '+error.message);}
+try{await loadDependency('streaming/yozora-hls-player.js','Yozora player engine');}catch(error){status('Player engine failed to load · '+error.message,'bad');log(error.message);return;}
 var WORKER='https://yozora-hls-proxy.alihaideromer.workers.dev';
 var params=new URLSearchParams(location.search);
 var title=params.get('title')||'Unknown anime',episode=Number(params.get('episode'))||1,season=Number(params.get('season'))||1,episodeName=params.get('name')||('Episode '+episode),tmdbId=params.get('tmdbId')||'',poster=params.get('poster')||'';
