@@ -74,8 +74,10 @@ function status(message,kind){$('status').textContent=message;$('status').classN
 function log(message){var t=new Date().toLocaleTimeString();$('log').textContent=(t+'  '+message+'\n'+$('log').textContent).slice(0,5000);}
 function normalize(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
 function exactMatch(items){var key=normalize(title);return items.find(function(x){return normalize(x.title)===key;})||items.find(function(x){var t=normalize(x.title);return t&&key&&(t.includes(key)||key.includes(t));});}
+async function requestJson(url,label){var controller=new AbortController();var timer=setTimeout(function(){controller.abort();},15000);try{var response=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});var raw=await response.text();var data;try{data=JSON.parse(raw);}catch(parseError){throw new Error(label+' returned non-JSON HTTP '+response.status+' · '+raw.slice(0,100));}if(!response.ok)throw new Error(label+' HTTP '+response.status+' · '+(data.error||'request failed'));return data;}catch(error){if(error.name==='AbortError')throw new Error(label+' timed out after 15 seconds');throw new Error(label+' connection failed · '+error.message+' · page origin: '+location.origin);}finally{clearTimeout(timer);}}
+async function checkWorker(){try{var health=await requestJson(WORKER+'/health','Worker health check');log('Worker reachable · '+health.status+' · '+health.service);}catch(error){log('WORKER CONNECTION DIAGNOSTIC: '+error.message);status('Cannot reach the streaming service. See diagnostic log.','bad');}}
 async function searchTitles(query,auto){var seq=++lookupSeq;status('Searching Xanime title index…');$('results').innerHTML='';
- try{var r=await fetch(WORKER+'/provider/anime-search?q='+encodeURIComponent(query));var data=await r.json();if(!r.ok)throw new Error(data.error||'Search failed ('+r.status+')');if(seq!==lookupSeq)return;var items=data.results||[];
+ try{var data=await requestJson(WORKER+'/provider/anime-search?q='+encodeURIComponent(query),'Xanime title search');if(seq!==lookupSeq)return;var items=data.results||[];
   if(!items.length){status('No matching Xanime title found. Try another title.','bad');return;}
   $('results').innerHTML=items.map(function(x,i){return '<button class="result" type="button" data-result="'+i+'"><span><strong>'+escapeHtml(x.title)+'</strong><small>AniList '+x.id+(x.malId?' · MAL '+x.malId:'')+'</small></span><span>Choose ›</span></button>';}).join('');
   $('results').querySelectorAll('[data-result]').forEach(function(b){b.addEventListener('click',function(){choose(items[Number(b.dataset.result)]);});});
@@ -83,7 +85,7 @@ async function searchTitles(query,auto){var seq=++lookupSeq;status('Searching Xa
   status(items.length+' title match(es) found. Choose the correct series.','good');log('Xanime search returned '+items.length+' title matches.');
  }catch(e){if(seq===lookupSeq)status(e.message,'bad');log('Search error: '+e.message);}}
 function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function choose(item){selected=item;$('search').value=item.title;$('matchNote').textContent='Selected '+item.title+' · AniList '+item.id+' · '+item.path;status('Matched '+item.title+'. Resolving '+mode.toUpperCase()+' episode '+episode+'…','good');resolve();}
+function choose(item){selected=item;$('sub').disabled=false;$('dub').disabled=false;$('search').value=item.title;$('matchNote').textContent='Selected '+item.title+' · AniList '+item.id+' · '+item.path;status('Matched '+item.title+'. Resolving '+mode.toUpperCase()+' episode '+episode+'…','good');resolve();}
 async function resolve(){if(!selected){status('Choose a title match first.','bad');return;}var seq=++lookupSeq;status('Resolving '+mode.toUpperCase()+' · episode '+episode+'…');$('sources').innerHTML='';
  try{var q=new URLSearchParams({anilistId:String(selected.id),malId:String(selected.malId||''),title:selected.title,ep:String(episode),type:mode,seriesPath:selected.path||''});
   var r=await fetch(WORKER+'/provider/xanime?'+q.toString());var data=await r.json();if(!r.ok)throw new Error(data.error||'Provider returned '+r.status);if(seq!==lookupSeq)return;
@@ -104,13 +106,14 @@ $('quality').addEventListener('change',function(){player.setQuality(Number(this.
 $('audio').addEventListener('change',function(){player.setAudioTrack(Number(this.value));});
 $('subtitles').addEventListener('change',function(){player.setSubtitleTrack(this.value);});
 $('speed').addEventListener('change',function(){ $('video').playbackRate=Number(this.value);});
-$('sub').addEventListener('click',function(){mode='sub';resolve();});
-$('dub').addEventListener('click',function(){mode='dub';resolve();});
+$('sub').disabled=true;$('dub').disabled=true;
+$('sub').addEventListener('click',function(){if(!selected){status('Title search has not completed. Retry the title search first.','bad');return;}mode='sub';resolve();});
+$('dub').addEventListener('click',function(){if(!selected){status('Title search has not completed. Retry the title search first.','bad');return;}mode='dub';resolve();});
 $('retry').addEventListener('click',function(){if(selected)resolve();else searchTitles($('search').value||title,false);});
 $('searchBtn').addEventListener('click',function(){searchTitles($('search').value,false);});
 $('search').addEventListener('keydown',function(e){if(e.key==='Enter')searchTitles(this.value,false);});
 $('back').addEventListener('click',function(){if(history.length>1)history.back();else location.href='index.html';});
-searchTitles(title,true);
+checkWorker();searchTitles(title,true);
 })();
 </script>
 </body>
