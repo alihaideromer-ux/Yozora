@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAllowedHost } from "../src/index.js";
+import { isAllowedHost } from "../src/proxy-policy.mjs";
 
 const env = { ALLOWED_HOSTS: "example.com,stream.animeparadise.moe" };
 
