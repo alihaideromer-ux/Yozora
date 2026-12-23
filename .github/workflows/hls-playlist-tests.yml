@@ -42,6 +42,7 @@ jobs:
         run: |
           node tests/playlist.test.mjs
           node tests/proxy.integration.test.mjs
+          node tests/animeparadise.test.mjs
           cd ..
           node tests/provider-manager.test.mjs
         env:
