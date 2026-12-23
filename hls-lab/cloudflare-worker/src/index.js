@@ -188,7 +188,22 @@ async function handle(request, env) {
     }
     const upstream = await fetchUpstream(upstreamUrl, referer, request.headers.get("Range"), env);
     if (upstream.status >= 400 && upstream.status !== 416) {
-      return Response.json({ error: "Upstream returned an error", status: upstream.status }, { status: upstream.status, headers: cors });
+      const upstreamUrlFinal = upstream.url || upstreamUrl;
+      const upstreamHost = new URL(upstreamUrlFinal).hostname;
+      const upstreamContentType = upstream.headers.get("Content-Type") || "";
+      const upstreamServer = upstream.headers.get("Server") || "";
+      let upstreamBodyPreview = "";
+      try {
+        upstreamBodyPreview = (await upstream.text()).replace(/\\s+/g, " ").slice(0, 360);
+      } catch (_) {}
+      return Response.json({
+        error: "Upstream returned an error",
+        status: upstream.status,
+        upstreamHost,
+        upstreamContentType,
+        upstreamServer,
+        upstreamBodyPreview
+      }, { status: upstream.status, headers: cors });
     }
     const headers = new Headers(cors);
     headers.set("Cache-Control", "no-store");
