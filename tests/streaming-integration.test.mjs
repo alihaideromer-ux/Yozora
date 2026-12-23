@@ -21,12 +21,10 @@ test("Yozora catalogue exposes an episode playback entry point", () => {
 });
 
 test("watch page resolves Xanime sources through the deployed Worker", () => {
-  assert.match(watch, /yozora-hls-proxy\.alihaideromer\.workers\.dev/);
-  assert.match(watch, /provider\/anilist-search/);
-  assert.doesNotMatch(watch, /provider\/anime-search/);
+  assert.match(watch, /yozora-hls-proxy\.alihaider\.workers\.dev/);
+  assert.match(watch, /provider\/anime-search/);
   assert.match(watch, /provider\/xanime/);
   assert.match(watch, /proxy\/stream/);
-  assert.match(watch, /AniList match/);
   assert.match(watch, /Find Sub/);
   assert.match(watch, /Find Dub/);
   assert.match(watch, /setSubtitleTrack/);
