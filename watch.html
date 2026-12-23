@@ -59,11 +59,32 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 <div class="log" id="log"></div>
 </main>
 <script>
+(function(){
+  window.__YOZORA_WATCH_BOOTSTRAP__ = true;
+  window.addEventListener('error', function(event){
+    var statusNode = document.getElementById('status');
+    var logNode = document.getElementById('log');
+    var detail = 'Page JavaScript error · ' + (event.message || 'unknown error') +
+      (event.lineno ? ' · line ' + event.lineno : '') +
+      (event.colno ? ':' + event.colno : '');
+    if (statusNode) { statusNode.textContent = detail; statusNode.className = 'status bad'; }
+    if (logNode) logNode.textContent = detail + '\n' + logNode.textContent;
+  });
+  document.addEventListener('click', function(event){
+    var back = event.target && event.target.closest ? event.target.closest('#back') : null;
+    if (back) {
+      event.preventDefault();
+      if (history.length > 1) history.back();
+      else location.href = 'index.html';
+    }
+  }, true);
+})();
+</script>
+<script>
 document.addEventListener('DOMContentLoaded',async function(){
 (async function(){
 'use strict';
 var $=function(id){return document.getElementById(id);};
-$('back').addEventListener('click',function(){if(history.length>1)history.back();else location.href='index.html';});
 window.addEventListener('error',function(event){
   var message='Player startup error · '+(event.message||'script failed to load');
   var node=document.getElementById('status');
