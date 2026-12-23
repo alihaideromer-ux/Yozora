@@ -51,7 +51,11 @@ async function fetchUpstream(rawUrl, referer, range, env) {
     const headers = new Headers({
       "User-Agent": env.UPSTREAM_USER_AGENT || "Mozilla/5.0 (compatible; YozoraHLSProxy/1.0)"
     });
-    if (referer) headers.set("Referer", referer);
+    if (referer) {
+      headers.set("Referer", referer);
+      try { headers.set("Origin", new URL(referer).origin); } catch (_) {}
+    }
+    headers.set("Accept", "*/*");
     if (range) headers.set("Range", range);
     const response = await fetch(u.toString(), { method: "GET", headers, redirect: "manual" });
     if (![301, 302, 303, 307, 308].includes(response.status)) return response;
