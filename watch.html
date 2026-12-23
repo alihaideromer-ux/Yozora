@@ -66,6 +66,7 @@ var WORKER='https://yozora-hls-proxy.alihaideromer.workers.dev';
 var params=new URLSearchParams(location.search);
 var title=params.get('title')||'Unknown anime',episode=Number(params.get('episode'))||1,season=Number(params.get('season'))||1,episodeName=params.get('name')||('Episode '+episode),tmdbId=params.get('tmdbId')||'',poster=params.get('poster')||'';
 var progressKey="yozora_continue_watching_v1",progressId=(tmdbId||title.toLowerCase().replace(/[^a-z0-9]+/g,"-"))+"_"+season+"_"+episode;
+var $=function(id){return document.getElementById(id)};
 function readProgress(){try{var a=JSON.parse(localStorage.getItem(progressKey)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
 function savedProgress(){return readProgress().find(function(x){return x.key===progressId;})||null}
 var resumeEntry=savedProgress(),resumeAt=resumeEntry&&resumeEntry.position>5?Number(resumeEntry.position):0,lastSavedAt=0;
@@ -78,7 +79,6 @@ window.addEventListener("pagehide",saveProgress);
 document.addEventListener("visibilitychange",function(){if(document.hidden)saveProgress()});
 
 var selected=null,player=null,mode='sub',lookupSeq=0;
-var $=function(id){return document.getElementById(id)};
 $('episodeTitle').textContent=episodeName;
 $('seriesTitle').textContent=title+' · Season '+season+' · Episode '+episode;
 $('search').value=title;
