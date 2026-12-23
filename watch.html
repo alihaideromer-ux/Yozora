@@ -64,7 +64,19 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 'use strict';
 var WORKER='https://yozora-hls-proxy.alihaideromer.workers.dev';
 var params=new URLSearchParams(location.search);
-var title=params.get('title')||'Unknown anime',episode=Number(params.get('episode'))||1,season=Number(params.get('season'))||1,episodeName=params.get('name')||('Episode '+episode);
+var title=params.get('title')||'Unknown anime',episode=Number(params.get('episode'))||1,season=Number(params.get('season'))||1,episodeName=params.get('name')||('Episode '+episode),tmdbId=params.get('tmdbId')||'',poster=params.get('poster')||'';
+var progressKey="yozora_continue_watching_v1",progressId=(tmdbId||title.toLowerCase().replace(/[^a-z0-9]+/g,"-"))+"_"+season+"_"+episode;
+function readProgress(){try{var a=JSON.parse(localStorage.getItem(progressKey)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
+function savedProgress(){return readProgress().find(function(x){return x.key===progressId;})||null}
+var resumeEntry=savedProgress(),resumeAt=resumeEntry&&resumeEntry.position>5?Number(resumeEntry.position):0,lastSavedAt=0;
+function saveProgress(){var v=$("video"),position=Number(v.currentTime)||0,duration=Number(v.duration)||0;if(!duration||!isFinite(duration)||position<1)return;var list=readProgress().filter(function(x){return x.key!==progressId;});if(position/duration>=0.92){try{localStorage.setItem(progressKey,JSON.stringify(list))}catch(e){}return}list.unshift({key:progressId,tmdbId:tmdbId,title:title,season:season,episode:episode,episodeName:episodeName,poster:poster,position:Math.floor(position),duration:Math.floor(duration),updatedAt:Date.now()});try{localStorage.setItem(progressKey,JSON.stringify(list.slice(0,20)))}catch(e){}}
+function formatTime(seconds){seconds=Math.max(0,Math.floor(Number(seconds)||0));var h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),s=seconds%60;return h?h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0"):m+":"+String(s).padStart(2,"0")}
+$("video").addEventListener("timeupdate",function(){if(Date.now()-lastSavedAt>5000){lastSavedAt=Date.now();saveProgress()}});
+$("video").addEventListener("pause",saveProgress);
+$("video").addEventListener("ended",saveProgress);
+window.addEventListener("pagehide",saveProgress);
+document.addEventListener("visibilitychange",function(){if(document.hidden)saveProgress()});
+
 var selected=null,player=null,mode='sub',lookupSeq=0;
 var $=function(id){return document.getElementById(id)};
 $('episodeTitle').textContent=episodeName;
@@ -91,7 +103,7 @@ async function resolve(){if(!selected){status('Choose a title match first.','bad
   var r=await fetch(WORKER+'/provider/xanime?'+q.toString());var data=await r.json();if(!r.ok)throw new Error(data.error||'Provider returned '+r.status);if(seq!==lookupSeq)return;
   if(!data.sources||!data.sources.length)throw new Error('No stream sources were returned.');
   var sources=data.sources.map(function(s){return {url:s.url,referer:s.referer||data.referer||'https://xanime.me/',proxyBase:WORKER+'/proxy/stream',provider:'Xanime',subtitles:s.subtitles||[]};});
-  player.loadCandidates(sources);$('empty').style.display='none';
+  player.loadCandidates(sources,{startTime:resumeAt});$('empty').style.display='none';if(resumeAt>0){status("Resuming from "+formatTime(resumeAt)+".","good");log("Continue Watching · resume at "+resumeAt+" seconds.");}
   $('sources').innerHTML=sources.map(function(s,i){var host='Xanime source '+(i+1);try{host=new URL(s.url).hostname;}catch(e){}return '<button type="button" data-source="'+i+'">'+escapeHtml(host)+'</button>';}).join('');
   $('sources').querySelectorAll('[data-source]').forEach(function(b){b.addEventListener('click',function(){player.load(sources[Number(b.dataset.source)]);});});
   status('Found '+sources.length+' '+mode.toUpperCase()+' source(s).','good');log('Resolved '+sources.length+' Xanime source(s) for episode '+episode+'.');
