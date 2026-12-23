@@ -1,0 +1,25 @@
+name: Yozora Streaming Integration Checks
+
+on:
+  push:
+    branches: [yozora-streaming-integration-v1]
+    paths:
+      - "index.html"
+      - "watch.html"
+      - "streaming/**"
+      - "tests/streaming-integration.test.mjs"
+      - ".github/workflows/yozora-streaming-smoke.yml"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --check streaming/yozora-hls-player.js
+      - run: node --test tests/streaming-integration.test.mjs
