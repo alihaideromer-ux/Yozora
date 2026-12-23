@@ -25,7 +25,7 @@ test("watch page resolves Xanime sources through the deployed Worker", () => {
   assert.match(watch, /provider\/anime-search/);
   assert.match(watch, /provider\/xanime/);
   assert.match(watch, /proxy\/stream/);
-  assert.match(watch, /Find Sub/);
+  assert.match(watch, /AniList match/);\n  assert.match(watch, /Find Sub/);
   assert.match(watch, /Find Dub/);
   assert.match(watch, /setSubtitleTrack/);
 });
