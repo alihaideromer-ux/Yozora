@@ -29,7 +29,7 @@ test("watch page resolves Xanime sources through the deployed Worker", () => {
   assert.match(watch, /provider\/animeparadise/);
   assert.match(watch, /provider\/megaplay/);
   assert.match(watch, /resolveAlternateProviders/);
-  assert.match(watch, /AniList identity lookup/);
+  assert.match(watch, /Kitsu identity lookup/);
   assert.match(watch, /MegaPlay found a/);
   assert.match(watch, /Try alternate provider/);
   assert.match(watch, /AnimeParadise found a Sub source/);
