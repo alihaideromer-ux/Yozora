@@ -48,7 +48,7 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 <section class="panel">
 <h2>Episode source</h2>
 <div class="row"><button class="action" id="sub">Find Sub</button><button class="secondary" id="dub">Find Dub</button><button class="secondary" id="retry">Retry lookup</button><button class="secondary" id="alternate">Try alternate provider</button></div>
-<div class="status" id="status" role="status">Searching Xanime…</div>
+<div class="status" id="status" role="status">Starting player…</div>
 <div class="source-list" id="sources"></div>
 <div class="note" id="matchNote">The episode is matched against Xanime's title index before resolving the exact episode source.</div>
 </section>
@@ -62,11 +62,27 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 <script>
 (function(){
 'use strict';
+window.addEventListener('error',function(event){
+  var message='Player startup error · '+(event.message||'script failed to load');
+  var node=document.getElementById('status');
+  if(node){node.textContent=message;node.className='status bad';}
+  var logNode=document.getElementById('log');
+  if(logNode)logNode.textContent=message+'\\n'+logNode.textContent;
+});
+window.addEventListener('unhandledrejection',function(event){
+  var reason=event.reason&&event.reason.message?event.reason.message:String(event.reason||'unknown rejection');
+  var message='Player startup rejection · '+reason;
+  var node=document.getElementById('status');
+  if(node){node.textContent=message;node.className='status bad';}
+  var logNode=document.getElementById('log');
+  if(logNode)logNode.textContent=message+'\\n'+logNode.textContent;
+});
 var WORKER='https://yozora-hls-proxy.alihaideromer.workers.dev';
 var params=new URLSearchParams(location.search);
 var title=params.get('title')||'Unknown anime',episode=Number(params.get('episode'))||1,season=Number(params.get('season'))||1,episodeName=params.get('name')||('Episode '+episode),tmdbId=params.get('tmdbId')||'',poster=params.get('poster')||'';
 var progressKey="yozora_continue_watching_v1",progressId=(tmdbId||title.toLowerCase().replace(/[^a-z0-9]+/g,"-"))+"_"+season+"_"+episode;
 var $=function(id){return document.getElementById(id)};
+$('status').textContent='Initializing player…';
 function readProgress(){try{var a=JSON.parse(localStorage.getItem(progressKey)||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}}
 function savedProgress(){return readProgress().find(function(x){return x.key===progressId;})||null}
 var resumeEntry=savedProgress(),resumeAt=resumeEntry&&resumeEntry.position>5?Number(resumeEntry.position):0,lastSavedAt=0;
@@ -117,6 +133,7 @@ function updateTracks(data){var a=$('audio'),s=$('subtitles');a.innerHTML='<opti
  (data.audio||[]).forEach(function(x){var o=document.createElement('option');o.value=String(x.index);o.textContent=x.name||x.lang||('Audio '+(x.index+1));a.appendChild(o);});
  (data.subtitles||[]).forEach(function(x){var o=document.createElement('option');o.value=x.key||('hls:'+x.index);o.textContent=x.name||x.lang||('Subtitle '+(x.index+1));s.appendChild(o);});
 }
+if(typeof window.YozoraHLSPlayer!=='function'){status('Player engine failed to load. Refresh this page and check the script request.','bad');log('Startup error · window.YozoraHLSPlayer is unavailable.');return;}
 player=new window.YozoraHLSPlayer({video:$('video'),proxyBase:WORKER+'/proxy/stream',onState:function(message,kind){if(message)log(message);},onEvent:function(type,data){if(type==='engine')log('Playback engine: '+data.name);if(type==='source-failover')log('Trying backup source '+data.index+'/'+data.total);if(type==='failover-exhausted')status('All available sources failed.','bad');if(type==='external-subtitle-error')log('External subtitle failed to load.');if(type==='manifest-failed'){var response=data.response||{},detail=response.data||response.text||response.responseText||'';if(typeof detail!=='string'){try{detail=JSON.stringify(detail);}catch(e){detail='';}}log('Manifest diagnostic · '+JSON.stringify({status:data.status,details:data.details,response:response}).slice(0,1400));if(detail){var diagnostic;try{diagnostic=JSON.parse(detail);}catch(e){diagnostic=null;}if(diagnostic&&diagnostic.upstreamBodyPreview){log('Upstream CDN · HTTP '+(diagnostic.status||data.status||'')+' · '+(diagnostic.upstreamHost||'unknown host'));log('CDN response · '+String(diagnostic.upstreamBodyPreview).replace(/\\s+/g,' ').slice(0,420));}else{log('Upstream response · '+String(detail).replace(/\\s+/g,' ').slice(0,420));}}}}},onLevels:updateLevels,onTracks:updateTracks});
 $('quality').addEventListener('change',function(){player.setQuality(Number(this.value));});
 $('audio').addEventListener('change',function(){player.setAudioTrack(Number(this.value));});
