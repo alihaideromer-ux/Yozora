@@ -33,6 +33,7 @@ test("watch page resolves Xanime sources through the deployed Worker", () => {
   assert.match(watch, /resumeAt/);
   assert.match(watch, /timeupdate/);
   assert.match(watch, /pagehide/);
+  assert.ok(watch.indexOf("var $=function(id)") < watch.indexOf('$("video").addEventListener("timeupdate"'), "DOM selector must be initialized before progress listeners");
 });
 
 test("catalogue and watch page inline JavaScript parse", () => {
