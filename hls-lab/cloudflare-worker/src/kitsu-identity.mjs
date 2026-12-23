@@ -3,7 +3,7 @@ const UA = "Mozilla/5.0 (compatible; YozoraIdentity/1.0)";
 
 function normalize(value) {
   return String(value || "").toLowerCase().normalize("NFKD")
-    .replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 }
 function scoreTitle(query, candidate) {
   const q = normalize(query), c = normalize(candidate);
@@ -39,8 +39,8 @@ export async function searchAniListIdentity(query) {
     const mapped = await Promise.all(candidates.map(async item => {
       const mappings = await getJson(BASE + "/anime/" + encodeURIComponent(item.kitsuId) + "/mappings", controller.signal);
       const rows = mappings.data || [];
-      const ani = rows.find(x => x.attributes?.externalSite === "anilist/anime" && /^\\d+$/.test(String(x.attributes.externalId || "")));
-      const mal = rows.find(x => x.attributes?.externalSite === "myanimelist/anime" && /^\\d+$/.test(String(x.attributes.externalId || "")));
+      const ani = rows.find(x => x.attributes?.externalSite === "anilist/anime" && /^\d+$/.test(String(x.attributes.externalId || "")));
+      const mal = rows.find(x => x.attributes?.externalSite === "myanimelist/anime" && /^\d+$/.test(String(x.attributes.externalId || "")));
       if (!ani) return null;
       return { id:Number(ani.attributes.externalId), anilistId:Number(ani.attributes.externalId),
         malId:mal ? Number(mal.attributes.externalId) : null, title:item.title,
