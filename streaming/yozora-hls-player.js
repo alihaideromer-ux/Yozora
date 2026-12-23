@@ -101,7 +101,7 @@ YozoraHLSPlayer.prototype.load=function(source,options){
     });
     hls.on(Hls.Events.ERROR,function(event,data){
       if(seq!==self.sequence)return;
-      self.emit('hls-error',{type:data.type,details:data.details,fatal:!!data.fatal,response:data.response||null,url:data.url||null});
+      var frag=data.frag||null;self.emit('hls-error',{type:data.type,details:data.details,fatal:!!data.fatal,response:data.response||null,url:data.url||null,frag:frag?{url:frag.url||null,sn:frag.sn==null?null:frag.sn,level:frag.level==null?null:frag.level,type:frag.type||null,start:frag.start==null?null:frag.start,duration:frag.duration==null?null:frag.duration}:null,reason:data.reason||null});
       if(!data.fatal)return;
       self.state('Recovering from '+(data.details||data.type),'bad');
       if(data.type===Hls.ErrorTypes.NETWORK_ERROR){
