@@ -23,7 +23,7 @@ test("Yozora catalogue exposes an episode playback entry point", () => {
 });
 
 test("watch page resolves Xanime sources through the deployed Worker", () => {
-  assert.match(watch, /yozora-hls-proxy\.alihaider\.workers\.dev/);
+  assert.match(watch, /yozora-hls-proxy\\.alihaideromer\\.workers\\.dev/);
   assert.match(watch, /provider\/anime-search/);
   assert.match(watch, /provider\/xanime/);
   assert.match(watch, /proxy\/stream/);
