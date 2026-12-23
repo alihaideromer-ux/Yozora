@@ -8,7 +8,7 @@ const watch = fs.readFileSync(new URL("../watch.html", import.meta.url), "utf8")
 const adapter = fs.readFileSync(new URL("../streaming/yozora-hls-player.js", import.meta.url), "utf8");
 
 function checkInlineScripts(html, label) {
-  const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)]
+  const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1].trim()).filter(Boolean);
   assert.ok(scripts.length, label + " should contain an inline script");
   for (const source of scripts) new vm.Script(source, { filename: label + ".inline.js" });
@@ -16,15 +16,15 @@ function checkInlineScripts(html, label) {
 
 test("Yozora catalogue exposes an episode playback entry point", () => {
   assert.match(index, /data-play-episode=/);
-  assert.match(index, /watch\\.html\\?/);
+  assert.match(index, /watch\.html\?/);
   assert.match(index, /const VERSION="v89"/);
 });
 
 test("watch page resolves Xanime sources through the deployed Worker", () => {
-  assert.match(watch, /yozora-hls-proxy\\.alihaider\\.workers\\.dev/);
-  assert.match(watch, /provider\\/anime-search/);
-  assert.match(watch, /provider\\/xanime/);
-  assert.match(watch, /proxy\\/stream/);
+  assert.match(watch, /yozora-hls-proxy\.alihaider\.workers\.dev/);
+  assert.match(watch, /provider\/anime-search/);
+  assert.match(watch, /provider\/xanime/);
+  assert.match(watch, /proxy\/stream/);
   assert.match(watch, /Find Sub/);
   assert.match(watch, /Find Dub/);
   assert.match(watch, /setSubtitleTrack/);
