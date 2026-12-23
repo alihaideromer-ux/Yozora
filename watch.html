@@ -48,13 +48,13 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 <section class="panel">
 <h2>Episode source</h2>
 <div class="row"><button class="action" id="sub">Find Sub</button><button class="secondary" id="dub">Find Dub</button><button class="secondary" id="retry">Retry lookup</button></div>
-<div class="status" id="status" role="status">Searching Xanime…</div>
+<div class="status" id="status" role="status">Identifying title with AniList…</div>
 <div class="source-list" id="sources"></div>
-<div class="note" id="matchNote">The episode is matched against Xanime's title index before resolving the exact episode source.</div>
+<div class="note" id="matchNote">AniList identifies the series. Xanime's provider uses that identity internally to locate its own episode path.</div>
 </section>
 <section class="panel">
-<h2>Choose a title match</h2>
-<div class="row"><input id="search" type="search" autocomplete="off" placeholder="Search Xanime title index"><button class="secondary" id="searchBtn">Search</button></div>
+<h2>Choose an AniList match</h2>
+<div class="row"><input id="search" type="search" autocomplete="off" placeholder="Search AniList titles"><button class="secondary" id="searchBtn">Search</button></div>
 <div class="results" id="results"></div>
 </section>
 <div class="log" id="log"></div>
@@ -73,21 +73,21 @@ $('search').value=title;
 function status(message,kind){$('status').textContent=message;$('status').className='status '+(kind||'');}
 function log(message){var t=new Date().toLocaleTimeString();$('log').textContent=(t+'  '+message+'\n'+$('log').textContent).slice(0,5000);}
 function normalize(s){return String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
-function exactMatch(items){var key=normalize(title);return items.find(function(x){return normalize(x.title)===key;})||items.find(function(x){var t=normalize(x.title);return t&&key&&(t.includes(key)||key.includes(t));});}
+function exactMatch(items){var key=normalize(title);return items.find(function(x){return [x.title,x.romaji,x.native].some(function(v){return normalize(v)===key;});})||null;}
 async function requestJson(url,label){var controller=new AbortController();var timer=setTimeout(function(){controller.abort();},15000);try{var response=await fetch(url,{mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal});var raw=await response.text();var data;try{data=JSON.parse(raw);}catch(parseError){throw new Error(label+' returned non-JSON HTTP '+response.status+' · '+raw.slice(0,100));}if(!response.ok)throw new Error(label+' HTTP '+response.status+' · '+(data.error||'request failed'));return data;}catch(error){if(error.name==='AbortError')throw new Error(label+' timed out after 15 seconds');throw new Error(label+' connection failed · '+error.message+' · page origin: '+location.origin);}finally{clearTimeout(timer);}}
 async function checkWorker(){try{var health=await requestJson(WORKER+'/health','Worker health check');log('Worker reachable · '+health.status+' · '+health.service);}catch(error){log('WORKER CONNECTION DIAGNOSTIC: '+error.message);status('Cannot reach the streaming service. See diagnostic log.','bad');}}
-async function searchTitles(query,auto){var seq=++lookupSeq;status('Searching Xanime title index…');$('results').innerHTML='';
- try{var data=await requestJson(WORKER+'/provider/anime-search?q='+encodeURIComponent(query),'Xanime title search');if(seq!==lookupSeq)return;var items=data.results||[];
-  if(!items.length){status('No matching Xanime title found. Try another title.','bad');return;}
-  $('results').innerHTML=items.map(function(x,i){return '<button class="result" type="button" data-result="'+i+'"><span><strong>'+escapeHtml(x.title)+'</strong><small>AniList '+x.id+(x.malId?' · MAL '+x.malId:'')+'</small></span><span>Choose ›</span></button>';}).join('');
+async function searchTitles(query,auto){var seq=++lookupSeq;status('Identifying title with AniList…');$('results').innerHTML='';
+ try{var data=await requestJson(WORKER+'/provider/anilist-search?q='+encodeURIComponent(query),'AniList title lookup');if(seq!==lookupSeq)return;var items=data.results||[];
+  if(!items.length){status('AniList returned no title matches. Try another title.','bad');return;}
+  $('results').innerHTML=items.map(function(x,i){return '<button class="result" type="button" data-result="'+i+'"><span><strong>'+escapeHtml(x.title)+'</strong><small>AniList '+x.id+(x.malId?' · MAL '+x.malId:'')+(x.romaji&&normalize(x.romaji)!==normalize(x.title)?' · '+escapeHtml(x.romaji):'')+'</small></span><span>Choose ›</span></button>';}).join('');
   $('results').querySelectorAll('[data-result]').forEach(function(b){b.addEventListener('click',function(){choose(items[Number(b.dataset.result)]);});});
   var best=exactMatch(items);if(auto&&best){choose(best);return;}
-  status(items.length+' title match(es) found. Choose the correct series.','good');log('Xanime search returned '+items.length+' title matches.');
- }catch(e){if(seq===lookupSeq)status(e.message,'bad');log('Search error: '+e.message);}}
+  status(items.length+' AniList result(s). Choose the correct series.','good');log('AniList returned '+items.length+' title candidates.');
+ }catch(e){if(seq===lookupSeq)status(e.message,'bad');log('AniList lookup error: '+e.message);}}
 function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function choose(item){selected=item;$('sub').disabled=false;$('dub').disabled=false;$('search').value=item.title;$('matchNote').textContent='Selected '+item.title+' · AniList '+item.id+' · '+item.path;status('Matched '+item.title+'. Resolving '+mode.toUpperCase()+' episode '+episode+'…','good');resolve();}
+function choose(item){selected={id:Number(item.id),malId:Number(item.malId||0)||null,title:item.title,romaji:item.romaji||'',native:item.native||''};$('sub').disabled=false;$('dub').disabled=false;$('search').value=item.title;$('matchNote').textContent='AniList '+item.id+(item.malId?' · MAL '+item.malId:'')+' selected. Xanime provider will locate the matching series internally.';status('Identified '+item.title+'. Resolving '+mode.toUpperCase()+' episode '+episode+'…','good');log('AniList identity selected · '+item.id+(item.malId?' · MAL '+item.malId:''));resolve();}
 async function resolve(){if(!selected){status('Choose a title match first.','bad');return;}var seq=++lookupSeq;status('Resolving '+mode.toUpperCase()+' · episode '+episode+'…');$('sources').innerHTML='';
- try{var q=new URLSearchParams({anilistId:String(selected.id),malId:String(selected.malId||''),title:selected.title,ep:String(episode),type:mode,seriesPath:selected.path||''});
+ try{var q=new URLSearchParams({anilistId:String(selected.id),malId:String(selected.malId||''),title:selected.title,titleAlt:selected.romaji||selected.native||'',ep:String(episode),type:mode});
   var r=await fetch(WORKER+'/provider/xanime?'+q.toString());var data=await r.json();if(!r.ok)throw new Error(data.error||'Provider returned '+r.status);if(seq!==lookupSeq)return;
   if(!data.sources||!data.sources.length)throw new Error('No stream sources were returned.');
   var sources=data.sources.map(function(s){return {url:s.url,referer:s.referer||data.referer||'https://xanime.me/',proxyBase:WORKER+'/proxy/stream',provider:'Xanime',subtitles:s.subtitles||[]};});
@@ -109,7 +109,7 @@ $('speed').addEventListener('change',function(){ $('video').playbackRate=Number(
 $('sub').disabled=true;$('dub').disabled=true;
 $('sub').addEventListener('click',function(){if(!selected){status('Title search has not completed. Retry the title search first.','bad');return;}mode='sub';resolve();});
 $('dub').addEventListener('click',function(){if(!selected){status('Title search has not completed. Retry the title search first.','bad');return;}mode='dub';resolve();});
-$('retry').addEventListener('click',function(){if(selected)resolve();else searchTitles($('search').value||title,false);});
+$('retry').addEventListener('click',function(){if(selected)resolve();else searchTitles($('search').value||title,true);});
 $('searchBtn').addEventListener('click',function(){searchTitles($('search').value,false);});
 $('search').addEventListener('keydown',function(e){if(e.key==='Enter')searchTitles(this.value,false);});
 $('back').addEventListener('click',function(){if(history.length>1)history.back();else location.href='index.html';});
