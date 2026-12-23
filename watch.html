@@ -31,8 +31,8 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 .note{font-size:11px;line-height:1.5;color:var(--mut);margin:8px 0 0}
 @media(min-width:700px){main{padding-top:24px}.screen{max-height:520px}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
-<script src="streaming/yozora-hls-player.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
+<script defer src="streaming/yozora-hls-player.js"></script>
 </head>
 <body>
 <main>
@@ -60,6 +60,7 @@ button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;bord
 <div class="log" id="log"></div>
 </main>
 <script>
+document.addEventListener('DOMContentLoaded',function(){
 (function(){
 'use strict';
 window.addEventListener('error',function(event){
@@ -149,6 +150,7 @@ $('search').addEventListener('keydown',function(e){if(e.key==='Enter')searchTitl
 $('back').addEventListener('click',function(){if(history.length>1)history.back();else location.href='index.html';});
 checkWorker();searchTitles(title,true);
 })();
+});
 </script>
 </body>
 </html>
