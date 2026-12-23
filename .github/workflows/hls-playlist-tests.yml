@@ -44,7 +44,7 @@ jobs:
           node tests/proxy.integration.test.mjs
           node tests/animeparadise.test.mjs
           node tests/proxy-policy.test.mjs
-          node tests/megaplay.test.mjs
+          node tests/megaplay.test.mjs\n          node tests/kitsu-identity.test.mjs
           cd ..
           node tests/provider-manager.test.mjs
         env:
