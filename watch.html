@@ -9,54 +9,96 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#050505;--fg:#f4f4f5;--mut:#92929b;--line:#29292f;--panel:#101014}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,sans-serif;min-height:100vh}
-main{width:min(100%,920px);margin:auto;padding:16px 16px calc(28px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:12px;margin-bottom:18px}.back{border:1px solid var(--line);background:#151519;color:#fff;border-radius:50%;width:38px;height:38px;font-size:18px}
-.brand{font-size:18px;font-weight:800;letter-spacing:.08em}.brand span{color:#888}
-h1{font-size:clamp(19px,4vw,27px);margin:12px 0 4px}.sub{font-size:12px;color:var(--mut);margin:0 0 16px}
-.screen{position:relative;background:#000;border:1px solid var(--line);border-radius:12px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
-video{width:100%;height:100%;background:#000;object-fit:contain}.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:22px;color:var(--mut);font-size:13px;gap:8px;pointer-events:none}.empty b{color:#fff;font-size:15px}
-.controls{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0 18px}.controls label{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:11px;color:var(--mut)}
-select,button{font:inherit}select{max-width:160px;background:#19191e;color:#fff;border:1px solid #393941;border-radius:6px;padding:6px;font-size:11px}
-.panel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px;margin-top:12px}
-.panel h2{font-size:13px;margin:0 0 10px}.row{display:flex;gap:8px;flex-wrap:wrap}
-input{flex:1;min-width:180px;background:#08080a;color:#fff;border:1px solid #34343b;border-radius:8px;padding:11px;font-size:13px}
-button.action{border:1px solid #eee;background:#f4f4f5;color:#050505;border-radius:8px;padding:10px 14px;font-weight:700;font-size:12px}
-button.secondary{border:1px solid var(--line);background:#19191e;color:#fff;border-radius:8px;padding:9px 12px;font-size:12px}
-.results{display:grid;gap:7px;margin-top:10px}.result{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:#09090c;color:#fff;border-radius:8px;padding:10px 12px;font-size:12px}.result small{color:var(--mut);display:block;margin-top:3px}.result strong{font-size:12px}
-.status{font-size:12px;color:var(--mut);line-height:1.5;min-height:20px}.status.bad{color:#fca5a5}.status.good{color:#86efac}
-.source-list{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.source-list button{border:1px solid var(--line);background:#19191e;color:#eee;border-radius:7px;padding:7px 10px;font-size:11px}
-.log{max-height:120px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.5 ui-monospace,monospace;color:#999;border-top:1px solid var(--line);margin-top:12px;padding-top:9px}
-.note{font-size:11px;line-height:1.5;color:var(--mut);margin:8px 0 0}
-@media(min-width:700px){main{padding-top:24px}.screen{max-height:520px}}
+:root{color-scheme:dark;--bg:#08070b;--fg:#f3f1f8;--mut:#9d98ab;--line:#24212d;--panel:#14121a;--acc:#b8a4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,system-ui,sans-serif}
+main{max-width:980px;margin:auto;padding:0 0 calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.back{width:40px;height:40px;border:0;border-radius:50%;background:var(--panel);color:var(--fg);font-size:22px}
+.brand{font-weight:800;letter-spacing:.14em}
+.screen{position:relative;background:#000;aspect-ratio:16/9;max-height:75vh;width:100%}
+video{display:block;width:100%;height:100%;object-fit:contain}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:20px;color:var(--mut);pointer-events:none}.empty b{color:var(--fg);display:block}
+.body{padding:0 16px}h1{font-size:clamp(20px,4.5vw,28px);line-height:1.25;margin:16px 0 2px}.sub{color:var(--mut);margin:0}
+button,select,input{font:inherit;color:var(--fg)}button{cursor:pointer}button:disabled{opacity:.4}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.bar{display:flex;justify-content:space-between;gap:10px;margin:14px 0}
+.seg{display:flex;background:var(--panel);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;border-radius:999px;padding:7px 18px;color:var(--mut)}.seg button.on{background:var(--acc);color:#120c25;font-weight:700}
+.nav{display:flex;gap:8px}.nav button,.lab button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 14px}
+.controls{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.controls label{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line);color:var(--mut)}
+.controls label:nth-child(odd){margin-right:12px}
+select{background:var(--panel);border:0;border-radius:8px;padding:6px;max-width:100px}
+.status{color:var(--mut);font-size:12px;margin:10px 0}.status.bad{color:#ffa3ad}.status.good{color:#9be7bd}
+.lab{margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 14px}
+.lab summary{padding:14px 0;cursor:pointer;font-weight:700}.lab h2{font-size:13px;margin:18px 0 8px}
+.lab button{background:var(--bg);font-size:12px}
+.row,.source-list{display:flex;flex-wrap:wrap;gap:8px}.source-list{margin-top:8px}
+input{flex:1;min-width:160px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:9px 14px}
+.results{display:grid;gap:6px;margin-top:8px}.lab .result{display:flex;justify-content:space-between;text-align:left;border-radius:10px}.result small{display:block;color:var(--mut)}
+.note{color:var(--mut);font-size:11px;margin:8px 0}
+.log{max-height:140px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;color:var(--mut);margin-top:8px}
+@media(min-width:700px){.controls{grid-template-columns:repeat(4,1fr)}.controls label{margin-right:12px}}
+
+/* night sky theme */
+:root{--bg:#070b16;--panel:#111a2e;--line:#1f2a44;--fg:#eef2fb;--mut:#8d9ab8;--acc:#ffd98a}
+h1,.brand{font-family:Sora,Inter,sans-serif}
+header{padding-bottom:12px}.brand{font-size:15px;letter-spacing:.3em}.brand::after{content:"✦";color:var(--acc);letter-spacing:0;font-size:11px;vertical-align:top}
+.back{background:none;width:28px;font-size:28px}
+.empty{background:radial-gradient(circle at 50% 30%,#17223d,#05070f 75%)}
+.hero{position:relative;display:flex;gap:14px;align-items:flex-end;padding:18px 16px 14px;overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:-30px;z-index:-2;background:var(--art,none) center/cover;filter:blur(28px) saturate(1.3);opacity:.4}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent,var(--bg))}
+#art{width:72px;aspect-ratio:2/3;object-fit:cover;border-radius:6px}#art[hidden]{display:none}
+.hero h1{margin:0 0 4px;font-size:21px}.sub{font-size:13px}
+.bar{display:block;margin:0}
+.seg{background:none;border-radius:0;padding:0;gap:24px;border-bottom:1px solid var(--line)}
+.seg button{border-radius:0;padding:10px 2px;border-bottom:2px solid transparent}
+.seg button.on{background:none;color:var(--fg);border-bottom-color:var(--acc)}
+.nav{display:grid;grid-template-columns:1fr 2fr;margin:14px 0}
+.nav button{border-radius:8px;padding:12px}
+#next{background:var(--acc);border-color:var(--acc);color:#1a1405;font-weight:700}
+.controls,.controls label:nth-child(odd){margin-right:0}
+.controls{display:flex;gap:8px;overflow-x:auto;border:0;padding-bottom:4px}
+.controls label,.controls label:nth-child(odd){flex:none;margin:0;gap:4px;padding:2px 4px 2px 14px;border:1px solid var(--line);border-radius:999px;font-size:12px}
+.controls select{background:var(--bg);font-weight:600}
+.lab{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:0}.lab summary{color:var(--mut);font-weight:500}
+
+/* match site theme */
+:root{--bg:#050505;--panel:#0f0f10;--line:#2a2a2e;--fg:#fff;--mut:#8f8f96;--acc:#fff}
+h1,.brand{font-family:Inter,system-ui,sans-serif}.brand::after{content:none}
+.empty{background:#000}
+.body{padding:0 16px}
+.seg button{font-size:15px}
+.nav button{border-radius:12px;font-weight:600}
+#next{background:#fff;border-color:#fff;color:#000}
+.controls select{background:var(--panel)}
+.lab{border:1px solid var(--line);border-radius:14px;padding:0 14px}
 </style>
 
 </head>
 <body>
 <main>
-<header><button class="back" id="back" aria-label="Go back">‹</button><div class="brand">YOZORA<span> / PLAYER</span></div></header>
-<h1 id="episodeTitle">Loading episode…</h1><p class="sub" id="seriesTitle">Connecting to Xanime provider</p>
-<div class="screen"><video id="video" playsinline controls preload="metadata"></video><div class="empty" id="empty"><b>Preparing stream</b><span>Finding the episode source…</span></div></div>
+<header><button class="back" id="back" aria-label="Go back">‹</button><div class="brand">YOZORA</div></header>
+<div class="screen"><video id="video" playsinline controls preload="metadata"></video><div class="empty" id="empty"><b>Preparing stream</b><span>Finding the episode…</span></div></div>
+<div class="hero" id="hero"><img id="art" alt="" hidden><div><h1 id="episodeTitle">Loading episode…</h1><p class="sub" id="seriesTitle"></p></div></div>
+<div class="body">
+<div class="bar"><div class="seg"><button id="sub" class="on">Sub</button><button id="dub">Dub</button></div><div class="nav"><button id="prev">‹ Previous</button><button id="next">Next episode</button></div></div>
 <div class="controls">
 <label>Quality <select id="quality"><option value="-1">Auto</option></select></label>
 <label>Audio <select id="audio"><option value="-1">Default</option></select></label>
 <label>Subtitles <select id="subtitles"><option value="-1">Off</option></select></label>
 <label>Speed <select id="speed"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>1.75</option><option>2</option></select></label>
 </div>
-<section class="panel">
-<h2>Episode source</h2>
-<div class="row"><button class="action" id="sub">Find Sub</button><button class="secondary" id="dub">Find Dub</button><button class="secondary" id="retry">Retry lookup</button><button class="secondary" id="alternate">Try alternate provider</button></div>
 <div class="status" id="status" role="status">Starting player…</div>
-<div class="source-list" id="sources"></div>
-<div class="note" id="matchNote">The episode is matched against Xanime's title index before resolving the exact episode source.</div>
-</section>
-<section class="panel">
-<h2>Choose a title match</h2>
-<div class="row"><input id="search" type="search" autocomplete="off" placeholder="Search Xanime title index"><button class="secondary" id="searchBtn">Search</button></div>
-<div class="results" id="results"></div>
-</section>
-<section class="panel"><div class="row" style="align-items:center;justify-content:space-between"><h2 style="margin:0">Playback diagnostics</h2><div class="row"><button class="secondary" id="pauseLog" type="button">Pause log</button><button class="secondary" id="copyLog" type="button">Copy log</button></div></div><div class="log" id="log"></div><div class="note" id="logStatus">Live diagnostics · newest messages appear first.</div></section>
+<details class="lab" id="lab"><summary>Lab</summary>
+<h2>Source</h2><div class="row"><button id="retry">Retry lookup</button><button id="alternate">Try alternate provider</button></div>
+<div class="source-list" id="sources"></div><div class="note" id="matchNote"></div>
+<h2>Title match</h2><div class="row"><input id="search" type="search" autocomplete="off" placeholder="Search title"><button id="searchBtn">Search</button></div><div class="results" id="results"></div>
+<h2>Diagnostics</h2><div class="row"><button id="pauseLog" type="button">Pause log</button><button id="copyLog" type="button">Copy log</button></div>
+<div class="log" id="log"></div><div class="note" id="logStatus">Newest messages appear first.</div>
+</details>
+</div>
 </main>
 <script>
 (function(){
@@ -176,6 +218,18 @@ $('search').addEventListener('keydown',function(e){if(e.key==='Enter')searchTitl
 checkWorker();searchTitles(title,true);
 })();
 });
+</script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},p=new URLSearchParams(location.search),ep=Number(p.get('episode'))||1;
+function go(n){p.set('episode',n);p.delete('name');location.replace('watch.html?'+p)}
+$('prev').disabled=ep<=1;$('prev').onclick=function(){go(ep-1)};$('next').onclick=function(){go(ep+1)};
+['sub','dub'].forEach(function(id){$(id).addEventListener('click',function(){$('sub').classList.toggle('on',id==='sub');$('dub').classList.toggle('on',id==='dub')})});
+new MutationObserver(function(){var s=$('status');if(s.classList.contains('bad')||s.textContent.indexOf('Choose the correct')>-1)$('lab').open=true}).observe($('status'),{childList:true,attributes:true});
+})();
+</script>
+<script>
+(function(){var u=new URLSearchParams(location.search).get('poster');if(!/^https:\/\//.test(u||''))return;var i=document.getElementById('art');i.src=u;i.hidden=false;document.getElementById('hero').style.setProperty('--art','url('+JSON.stringify(u)+')')})();
 </script>
 </body>
 </html>
