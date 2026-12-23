@@ -1,7 +1,8 @@
 import { rewritePlaylist } from "./playlist.mjs";
 import { resolveXanime, unpackRecords } from "./xanime.mjs";
 import { resolveAnimeParadise } from "./animeparadise.mjs";
-import { resolveMegaPlay } from "./megaplay.mjs";\nimport { searchAniListIdentity } from "./kitsu-identity.mjs";
+import { resolveMegaPlay } from "./megaplay.mjs";
+import { searchAniListIdentity } from "./kitsu-identity.mjs";
 import { isAllowedHost } from "./proxy-policy.mjs";
 const APP = "Yozora HLS Proxy Worker";
 const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
