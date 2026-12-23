@@ -1,6 +1,7 @@
 import { rewritePlaylist } from "./playlist.mjs";
 import { resolveXanime, unpackRecords } from "./xanime.mjs";
 import { resolveAnimeParadise } from "./animeparadise.mjs";
+import { isAllowedHost } from "./proxy-policy.mjs";
 const APP = "Yozora HLS Proxy Worker";
 const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
@@ -16,15 +17,6 @@ function corsHeaders(request, env) {
   });
   if (allowed.includes("*") || allowed.includes(origin)) headers.set("Access-Control-Allow-Origin", allowed.includes("*") ? "*" : origin);
   return headers;
-}
-
-export function isAllowedHost(hostname, env) {
-  const allowed = (env.ALLOWED_HOSTS || "").split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
-  const host = hostname.toLowerCase().replace(/\.$/, "");
-  // Xanime rotates media across xanivsrcN.org hosts. Trust only this exact
-  // numbered hostname family; do not allow arbitrary suffixes or subdomains.
-  if (/^xanivsrc\d+\.org$/.test(host)) return true;
-  return allowed.some(domain => host === domain || host.endsWith("." + domain));
 }
 
 function validateUrl(raw, env) {
