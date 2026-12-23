@@ -34,7 +34,7 @@ async function fetchJson(url, referer, signal) {
   return data;
 }
 
-export async function resolveXanime({anilistId, malId, title, ep, type}, env) {
+export async function resolveXanime({anilistId, malId, title, ep, type, seriesPath}, env) {
   const id = Number(anilistId), episodeNumber = Number(ep);
   if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647 ||
       !Number.isSafeInteger(episodeNumber) || episodeNumber < 1 || episodeNumber > 2147483647 ||
@@ -47,9 +47,13 @@ export async function resolveXanime({anilistId, malId, title, ep, type}, env) {
     if (!animeTitle) throw new Error("AniList title is required for Xanime matching.");
     const referer = XANIME + "/";
     const search = unpackRecords(await fetchJson(XANIME+"/search/q-data.json?word="+encodeURIComponent(title),referer,controller.signal));
-    const series = search.find(n => n.aniPath && (Number(n.al_id) === id ||
-      (!Number(n.al_id) && mal && Number(n.ani_id_mal) === mal)));
-    const path = series?.aniPath?.replace(/^\/watch\//,"/title/");
+    const requestedPath = String(seriesPath || "").trim().replace(/^https?:\/\/xanime\.me/i,"");
+    const normalizedRequestedPath = requestedPath.replace(/^\/watch\//,"/title/");
+    const series = (normalizedRequestedPath ? search.find(n => n.aniPath &&
+      n.aniPath.replace(/^\/watch\//,"/title/") === normalizedRequestedPath) : null) ||
+      search.find(n => n.aniPath && (Number(n.al_id) === id ||
+        (!Number(n.al_id) && mal && Number(n.ani_id_mal) === mal)));
+    const path = (series?.aniPath || normalizedRequestedPath).replace(/^\/watch\//,"/title/");
     if (!/^\/title\/[\w-]+$/.test(path || "")) throw new Error("Xanime has no exact AniList series match.");
     const episodes = unpackRecords(await fetchJson(XANIME+path+"/q-data.json",referer,controller.signal));
     const episode = episodes.find(n => n.ep_id && Number(n.ep_index) === episodeNumber &&
