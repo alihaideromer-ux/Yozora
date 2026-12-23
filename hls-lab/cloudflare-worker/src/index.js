@@ -1,7 +1,7 @@
 import { rewritePlaylist } from "./playlist.mjs";
 import { resolveXanime, unpackRecords } from "./xanime.mjs";
 import { resolveAnimeParadise } from "./animeparadise.mjs";
-import { resolveMegaPlay } from "./megaplay.mjs";
+import { resolveMegaPlay } from "./megaplay.mjs";\nimport { searchAniListIdentity } from "./kitsu-identity.mjs";
 import { isAllowedHost } from "./proxy-policy.mjs";
 const APP = "Yozora HLS Proxy Worker";
 const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
@@ -109,7 +109,7 @@ async function handle(request, env) {
       return Response.json({error:error?.message || "Anime search failed"},{status:502,headers:cors});
     }
   }
-  if (url.pathname === "/provider/anilist-search" && request.method === "GET") {
+  if (url.pathname === "/provider/anime-identity" && request.method === "GET") {\n    try {\n      const result = await searchAniListIdentity(url.searchParams.get("q") || "");\n      return Response.json(result, { headers:cors });\n    } catch (error) {\n      return Response.json({ provider:"Kitsu", error:error?.message || "Identity lookup failed" }, { status:502, headers:cors });\n    }\n  }\n  if (url.pathname === "/provider/anilist-search" && request.method === "GET") {
     const search = (url.searchParams.get("q") || "").trim().slice(0,100);
     if (search.length < 2) return Response.json({results:[]},{headers:cors});
     try {
