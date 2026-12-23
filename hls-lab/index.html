@@ -162,6 +162,7 @@ document.getElementById('resolveXanime').addEventListener('click',async function
   if(!animeTitle)throw new Error('AniList did not return a title for this ID.');
   var endpoint=new URL('/provider/xanime',proxyInput.value.trim()).href;
   var params=new URLSearchParams({anilistId:id,malId:String(media.idMal||''),title:animeTitle,ep:ep,type:type});
+  if(selectedAnime&&String(selectedAnime.id)===id&&selectedAnime.path)params.set('seriesPath',selectedAnime.path);
   var response=await fetch(endpoint+'?'+params.toString());
   var data=await response.json();
   if(!response.ok)throw new Error(data.error||('Provider returned '+response.status));
@@ -176,7 +177,7 @@ document.getElementById('resolveXanime').addEventListener('click',async function
     log('Source is '+(source.subtitles&&source.subtitles.length?'reported with separate subtitle files.':'reported without separate subtitle files; any visible subtitles may be hard-subbed.'));
    });list.appendChild(item);
   });
- }catch(error){log('XANIME RESOLUTION FAILED · '+error.message);statusText.textContent=error.message||'Xanime lookup failed';dot.className='dot bad';}
+ }catch(error){document.getElementById('providerSummary').textContent='Provider lookup failed: '+error.message;log('XANIME RESOLUTION FAILED · '+error.message);statusText.textContent=error.message||'Xanime lookup failed';dot.className='dot bad';}
  finally{button.disabled=false;button.textContent='Find sources';}
 });
 document.getElementById('testEpisode2').addEventListener('click',function(){document.getElementById('episodeNumber').value='2';document.getElementById('audioType').value='sub';document.getElementById('resolveXanime').click();});
