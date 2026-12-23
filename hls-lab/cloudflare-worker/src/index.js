@@ -117,7 +117,8 @@ async function handle(request, env) {
     } catch (error) {
       return Response.json({ provider:"Kitsu", error:error?.message || "Identity lookup failed" }, { status:502, headers:cors });
     }
-  }\n  if (url.pathname === "/provider/anilist-search" && request.method === "GET") {
+  }
+  if (url.pathname === "/provider/anilist-search" && request.method === "GET") {
     const search = (url.searchParams.get("q") || "").trim().slice(0,100);
     if (search.length < 2) return Response.json({results:[]},{headers:cors});
     try {
