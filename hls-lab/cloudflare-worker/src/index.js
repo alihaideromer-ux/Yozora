@@ -1,5 +1,6 @@
 import { rewritePlaylist } from "./playlist.mjs";
 import { resolveXanime, unpackRecords } from "./xanime.mjs";
+import { resolveAnimeParadise } from "./animeparadise.mjs";
 const APP = "Yozora HLS Proxy Worker";
 const MAX_PLAYLIST_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
@@ -134,6 +135,18 @@ async function handle(request, env) {
       return Response.json({results},{headers:cors});
     } catch(error) {
       return Response.json({error:error?.message || "AniList search failed"},{status:502,headers:cors});
+    }
+  }
+  if (url.pathname === "/provider/animeparadise" && request.method === "GET") {
+    try {
+      const result = await resolveAnimeParadise({
+        title: url.searchParams.get("title"),
+        ep: url.searchParams.get("ep"),
+        type: url.searchParams.get("type") || "sub"
+      });
+      return Response.json(result, { headers: cors });
+    } catch (error) {
+      return Response.json({ provider: "AnimeParadise", error: error?.message || "AnimeParadise lookup failed" }, { status: 502, headers: cors });
     }
   }
   if (url.pathname === "/provider/xanime" && request.method === "GET") {
