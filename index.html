@@ -159,6 +159,9 @@ nav{left:50%;right:auto;width:480px;margin-left:-240px;bottom:14px;border:1px so
 #info{justify-content:center}.sheet{max-width:560px}
 #toast{left:50%;right:auto;width:400px;margin-left:-200px}
 }
+
+/* Explore */
+.explore{padding:0 14px 28px}.ex-head{display:flex;align-items:flex-end;justify-content:space-between;margin:2px 0 14px}.ex-head h1{font-size:24px;letter-spacing:-.04em}.ex-head small{color:var(--mut);font-size:11px}.ex-search{display:flex;align-items:center;gap:9px;background:#111114;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin:12px 0 14px}.ex-search svg{width:18px;height:18px;stroke:var(--mut);fill:none;stroke-width:1.8;flex:none}.ex-search input{width:100%;min-width:0;padding:12px 0;background:none;border:0;outline:0;color:var(--fg);font:inherit;font-size:13px}.ex-search button{border:0;background:none;color:var(--mut);font-size:18px;padding:4px}.ex-label{font-size:11px;color:var(--mut);font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:18px 0 9px}.ex-chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:3px}.ex-chips button{flex:none;border:1px solid var(--line);background:var(--chip);color:var(--mut);border-radius:18px;padding:7px 12px;font:inherit;font-size:11px;font-weight:600}.ex-chips button.on{background:#fff;border-color:#fff;color:#000}.ex-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 9px}.ex-grid .card{width:auto;min-width:0;flex:auto}.ex-grid .poster{width:100%;height:auto;aspect-ratio:2/3;background-size:cover!important;background-position:center!important}.ex-grid .card b{font-size:11px;line-height:1.35;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;min-height:2.7em}.ex-grid .card i{font-size:10px}.ex-status{padding:30px 8px;text-align:center;color:var(--mut);font-size:12px}.ex-more{display:block;margin:18px auto 0;padding:10px 22px;border:1px solid var(--line);border-radius:20px;background:var(--chip);color:var(--fg);font:inherit;font-size:12px;font-weight:600}.ex-more:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -629,8 +632,23 @@ async function load(){if(loading||isOpen||busy)return;loading=true;cache.clear()
     if(x.length)rows.r1=x;if(y.length)rows.r2=y;if(z.length)rows.r3=z;render();prefetch()}
   catch(e){toast(e.message==="nokey"?"Add your TMDB key: tap the avatar":"TMDB error: "+e.message)}
   reveal();loading=false;$("#reload").classList.remove("spin")}
-const PG={manga:["Manga","Manga is on its way","Reading and tracking manga will live here."],explore:["Explore","Explore is coming soon","Browse by genre, season and studio here."],schedule:["Schedule","Schedule is coming soon","A weekly airing calendar will show up here."],library:["Library","Your library is empty","Titles you save will show up here."]};
+const PG={manga:["Manga","Manga is on its way","Reading and tracking manga will live here."],schedule:["Schedule","Schedule is coming soon","A weekly airing calendar will show up here."],library:["Library","Your library is empty","Titles you save will show up here."]};
 let page="anime";
+const EX_GENRES=[["All",0],["Action",10759],["Adventure",10759],["Comedy",35],["Drama",18],["Fantasy",10765],["Mystery",9648],["Sci-Fi",10765],["Romance",10749],["Supernatural",10765]];
+let exGenre=0,exMode="Popular",exPage=1,exQuery="",exBusy=false,exItems=[],exTimer=0,exToken=0;
+function exCard(x){return '<div class="card" data-i="'+x.id+'"><div class="poster" style="--g:'+g(x.c,x.p)+'"></div><b>'+esc(x.t)+'</b><i>'+esc(x.s)+'</i></div>'}
+function exRender(){const host=$("#other");host.innerHTML='<div class="explore"><div class="ex-head"><div><h1>Explore</h1><small>Find your next anime</small></div></div><label class="ex-search"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input id="exq" type="search" placeholder="Search anime titles…" autocomplete="off" value="'+esc(exQuery)+'"><button id="exclear" aria-label="Clear search">×</button></label><div class="ex-label">Browse by genre</div><div class="ex-chips" id="exgenres">'+EX_GENRES.map(x=>'<button type="button" data-g="'+x[1]+'" class="'+(x[1]===exGenre?"on":"")+'">'+x[0]+'</button>').join("")+'</div><div class="ex-label">Discover</div><div class="ex-chips" id="exmodes">'+["Popular","Top rated","Recently added"].map(x=>'<button type="button" data-mode="'+x+'" class="'+(x===exMode?"on":"")+'">'+x+'</button>').join("")+'</div><div class="ex-grid" id="exgrid"></div><div class="ex-status" id="exstatus">Loading anime…</div><button class="ex-more" id="exmore" hidden>Load more</button></div>';
+  $("#exq").addEventListener("input",e=>{exQuery=e.target.value;clearTimeout(exTimer);exTimer=setTimeout(()=>{exPage=1;exLoad(true)},350)});
+  $("#exclear").onclick=()=>{exQuery="";$("#exq").value="";exPage=1;exLoad(true)};
+  $("#exgenres").onclick=e=>{const b=e.target.closest("[data-g]");if(!b)return;exGenre=+b.dataset.g;$("#exgenres").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));exPage=1;exLoad(true)};
+  $("#exmodes").onclick=e=>{const b=e.target.closest("[data-mode]");if(!b)return;exMode=b.dataset.mode;$("#exmodes").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));exPage=1;exLoad(true)};
+  $("#exmore").onclick=()=>{exPage++;exLoad(false)};exLoad(true)}
+async function exLoad(reset){if(exBusy)return;exBusy=true;const tok=++exToken,grid=$("#exgrid"),status=$("#exstatus"),more=$("#exmore");if(reset){exItems=[];grid.innerHTML="";status.textContent="Finding anime…"}else{more.disabled=true;more.textContent="Loading…"}
+  try{let data;if(exQuery.trim()){data=await tm("/search/tv",{query:exQuery.trim(),page:exPage,include_adult:false});data.results=(data.results||[]).filter(x=>(x.genre_ids||[]).includes(16))}
+  else{const sort=exMode==="Top rated"?"vote_average.desc":exMode==="Recently added"?"first_air_date.desc":"popularity.desc";const extra=exMode==="Top rated"?{"vote_count.gte":40}:{};data=await tm("/discover/tv",{with_genres:exGenre?("16,"+exGenre):"16",with_original_language:"ja",include_adult:false,sort_by:sort,page:exPage,...extra})}
+    if(tok!==exToken)return;const items=(data.results||[]).filter(x=>x.poster_path).map(x=>({id:x.id,t:x.name||x.original_name,s:"TV • "+(x.first_air_date||"").slice(0,4),c:"#1b1b21,#0f0f13",p:x.poster_path,b:x.backdrop_path,gi:x.genre_ids||[]}));items.forEach(x=>byId[x.id]=x);exItems=reset?items:exItems.concat(items);grid.innerHTML=exItems.map(exCard).join("");status.textContent=exItems.length?exItems.length+" titles":"No anime found. Try another search or genre.";more.hidden=!(data.total_pages>exPage);more.disabled=false;more.textContent="Load more";
+  }catch(e){if(tok===exToken){status.textContent="Couldn’t load anime. Check your connection and try again.";more.hidden=true}}finally{if(tok===exToken)exBusy=false}}
+
 function moveNind(snap){const b=document.querySelector("nav button.on"),i=$("#nind");if(!b||!i)return;if(snap)i.style.transition="none";i.style.transform=`translateX(${b.offsetLeft+b.offsetWidth/2-13}px)`;if(snap){void i.offsetWidth;i.style.transition=""}}
 function replay(el){el.classList.remove("pgin");void el.offsetWidth;el.classList.add("pgin")}
 function goPage(p){
@@ -642,7 +660,7 @@ function goPage(p){
   try{navigator.vibrate&&navigator.vibrate(6)}catch(e){}
   const o=$("#other");
   if(p==="anime"){o.hidden=true;home.classList.remove("off");replay(home)}
-  else{const [t,h,sub]=PG[p],svg=document.querySelector(`nav button[data-p="${p}"] svg`).outerHTML;o.innerHTML=`<h1>${esc(t)}</h1><div class="emp">${svg}<b>${esc(h)}</b><span>${esc(sub)}</span></div>`;o.scrollTop=0;home.classList.add("off");o.hidden=false;replay(o)}}
+  else{home.classList.add("off");o.hidden=false;if(p==="explore"){exRender()}else{const [t,h,sub]=PG[p],svg=document.querySelector(`nav button[data-p="${p}"] svg`).outerHTML;o.innerHTML=`<h1>${esc(t)}</h1><div class="emp">${svg}<b>${esc(h)}</b><span>${esc(sub)}</span></div>`}o.scrollTop=0;replay(o)}}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>goPage(b.dataset.p)));
 addEventListener("resize",()=>moveNind(true));moveNind(true);
 $(".av").addEventListener("click",openInfo);
