@@ -19,7 +19,7 @@ stream-provider.example,cdn-provider.example
 
 Only these hosts and their subdomains are accepted. This is deliberate: do not deploy an unrestricted public proxy. Add provider hosts only when you have permission to access them.
 
-Set `CORS_ORIGINS` to the exact Yozora HLS Lab preview origin. Do not use `*` for a public deployment.
+Set `CORS_ORIGINS` to a comma-separated list of exact application origins. The shared deployment currently allows the Yozora HLS Lab, Yozora integration/main previews, and Tsukiro integration/main previews. Keep this list synchronized with the Vercel branch aliases; do not use `*` for a public deployment. CORS limits browser access by origin but is not authentication, so keep `ALLOWED_HOSTS` narrow.
 
 ## Deploy
 
